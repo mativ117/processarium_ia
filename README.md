@@ -1,12 +1,12 @@
 # Processarium
 
-**Un petit monde pour comprendre le travail.**
+**Un petit monde pour comprendre les processus de travail avec l’IA.**
 
 **[Ouvrir le site](https://mativ117.github.io/processarium_ia/)** · [Dépôt](https://github.com/mativ117/processarium_ia) · [Vérifications](https://github.com/mativ117/processarium_ia/actions)
 
 [English documentation](README.en.md) · [Application in English](https://mativ117.github.io/processarium_ia/?lang=en)
 
-Processarium accompagne des guides avec un atelier miniature animé. On suit les rôles, les échanges, les tâches en parallèle et les décisions humaines. Chaque guide terminé enrichit une collection locale.
+Processarium aide à comprendre les processus de travail avec l’IA à travers un atelier miniature animé. On suit les rôles, les échanges, les tâches en parallèle et les décisions humaines, du simple relais à la coordination de plusieurs agents et outils. Chaque guide terminé enrichit une collection locale.
 
 Le nom est un nom de travail, sans vérification de disponibilité commerciale.
 
