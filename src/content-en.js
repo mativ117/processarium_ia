@@ -24,10 +24,10 @@ export const englishGuides={
     enStep('Write a draft','Small tasks can break up your day. Try grouping them: one time slot for messages, another for routine admin.','One illustrative AI request.'),
     enStep('Review the post','To reduce interruptions, group similar tasks into a dedicated time slot. Adapt this to urgent needs in your work.','One illustrative AI request, followed by your approval.')
   ]},
-  reponse:{title:'A message → a reply',name:'Turn a message into a reply',shape:'Read → draft → check',input:'Hello, have you received my application? Which documents do I still need to send?',fix:'Short reply: Hello, I will check both points and get back to you. Have a good day.',result:'Reply ready, not sent',steps:[
-    enStep('Identify the requests','Two questions: has the application arrived, and which documents are missing? Neither answer has been provided.','One illustrative AI request.'),
-    enStep('Draft a reply','Hello, I will check whether your application has arrived and which documents are required, then get back to you.','One illustrative AI request.'),
-    enStep('Check the facts','The reply does not claim the application has arrived. The facts still need to be checked before a real message is sent.','One illustrative AI request. No message is sent.')
+  reponse:{title:'Notes → a checklist',name:'Turn notes into a verifiable checklist',shape:'Extract → format with a tool → verify',input:'Fictional notes: order posters on Tuesday; Sam books the room; prepare badges, with no owner or date specified.',fix:'Correction: the poster owner remains unassigned. Sam is responsible for the room only.',result:'Checklist ready to complete',steps:[
+    enStep('Extract the actions','Three actions: order posters; book the room; prepare badges. Missing details stay empty.','One illustrative AI request to extract actions.'),
+    enStep('Create the checklist','Three structured rows: posters — Tuesday — owner missing; room — Sam — date missing; badges — details missing.','Local formatting software; no model request in this step.'),
+    enStep('Verify without inventing','The checklist keeps all three actions and flags missing dates and owners without inventing commitments.','One illustrative AI request; human approval before use.')
   ]},
   reunion:{title:'A meeting → an action plan',name:'Turn meeting notes into an action plan',shape:'Split the work → analyze together → combine',input:'Fictional notes: prepare a demo for Friday. Lina will check the figures. The home page needs work, but no one has been assigned to it.',fix:'Correction: distinguish “before Friday” from “on Friday”. The exact deadline for the figures still needs confirmation.',result:'Action plan ready',steps:[
     enStep('Split the notes','Separate decisions, tasks and questions that still need an answer.','One illustrative AI request.'),

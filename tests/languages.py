@@ -56,6 +56,18 @@ try:
             page.locator(f'[data-level="{i//2}"]').click()
             page.locator('#guide-picker').select_option(name,force=True)
             page.locator('#next').click()
+            expected_jobs=[1,1,2,1,1,2,3,4][i]
+            assert page.locator('#activity-jobs li').count()==expected_jobs
+            assignments=page.locator('#activity-jobs li').all_inner_texts()
+            assert len(set(assignments))==expected_jobs,'parallel roles need distinct assignments'
+            assert page.locator('#guide-lesson').inner_text()
+            if name=='reponse':
+                assert page.locator('#activity-jobs strong').inner_text()=='Assembler'
+                assert 'Local tool' in page.locator('#role-list [data-type="tool"]').inner_text()
+                page.locator('#resource-inventory').evaluate('(el)=>el.open=true')
+                quantities=page.locator('#resource-quantities dd').all_inner_texts()
+                assert quantities[-1]=='0',('formatting does not call a model',quantities)
+                page.locator('#resource-inventory').evaluate('(el)=>el.open=false')
             assert 'result' in page.locator('#document-label').inner_text()
             assert page.locator('#story-actors').inner_text().startswith('Who is working?')
             if name=='publication':
@@ -85,6 +97,14 @@ try:
                 for level in range(4):
                     page.locator(f'[data-level="{level}"]').click()
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),(width,language,level)
+                    canvas=page.locator('#world').bounding_box()
+                    top=page.locator('.map-toolbar').bounding_box()
+                    bottom=page.locator('.map-bottom').bounding_box()
+                    assert top['y']+top['height']<=canvas['y']+1
+                    assert canvas['y']+canvas['height']<=bottom['y']+1,'controls must stay outside the drawing'
+                if width<700:
+                    assert page.locator('#follow-toggle').get_attribute('aria-pressed')=='true'
+                    assert page.locator('.world-shell').bounding_box()['y']<page.locator('.mission').bounding_box()['y'],'mobile playback comes before the longer explanation'
             if width==390: page.screenshot(path=str(ROOT/'test-results'/'mobile-readable.png'),full_page=True)
         # A real animated sequence moves directly from step 1 to step 2.
         page.emulate_media(reduced_motion='no-preference')

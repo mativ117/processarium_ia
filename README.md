@@ -14,7 +14,7 @@ Le nom est un nom de travail, sans vérification de disponibilité commerciale.
 
 | Niveau | Guides | Ce qu’on découvre |
 | --- | --- | --- |
-| 1 · Simple | Une idée → un post ; un message → une réponse | 3 rôles, 3 étapes, un poste à la fois |
+| 1 · Simple | Une idée → un post ; des notes → une checklist | Relais entre agents ; distinction agent / outil local |
 | 2 · Intermédiaire | Une réunion → un plan ; comparer pour choisir | 5 rôles, 4 étapes, 2 postes en parallèle |
 | 3 · Avancé | Calque ; CoachOS | 5–6 rôles, 5 étapes, branches, intégration et contrôles |
 | 4 · Expert | Production d’une évolution de jeu 3D ; assistant documentaire à grande échelle | 10–12 rôles, 9–10 étapes, jusqu’à 5 postes simultanés et plusieurs décisions humaines |
@@ -27,7 +27,11 @@ Chaque niveau contient exactement deux guides. Les prérequis aident à choisir,
 
 ## Une scène plus facile à lire
 
-Par défaut, l’écran privilégie la scène et le changement produit : « Ce qui arrive » puis « Ce qui a changé ». Les ressources, le glossaire et les descriptions longues sont accessibles via « Comprendre les détails ». Les rôles ont des signes et accessoires distincts. Pendant le travail, des vues animées montrent leur action : trier des fiches, écrire, scanner, vérifier, coder, assembler, concevoir ou manipuler un modèle. Ces vues illustrent les opérations, elles ne sont pas des exécutions réelles. Le travail occupe davantage de temps que la simple transmission du dossier.
+Les huit parcours enseignent huit mécanismes distincts : passer le relais, distinguer agent et outil, répartir puis réunir, comparer des preuves, choisir une branche de traitement, construire et tester, coordonner une production, gérer qualité et accès. Chaque guide annonce ce qu’il apprend et le livrable attendu. Les tâches sont rédigées par rôle, en français et en anglais.
+
+La carte utilise des postes ouverts et des équipements distincts : table de tri, écriture, contrôle, recherche, écran de code, tests, scanner, assemblage, modèle 3D, données et livraison. Des repères numérotés relient les postes à la liste accessible des rôles. Les flèches représentent les passages du travail ; une répartition livre à tous les destinataires. Les personnages marchent, portent les documents, travaillent puis reviennent à leur poste pendant la tâche suivante.
+
+Le panneau d’action se trouve sous la carte et précise la contribution de chaque rôle. Les commandes et les légendes sont hors de la surface dessinée. Le déroulé complet reste visible sous la scène ; aucun panneau explicatif ne recouvre les personnages. Le mode « Suivre l’action » rapproche les personnes et postes actifs ; « Vue d’ensemble » retrouve la carte complète. Le suivi est activé au choix d’un grand parcours sur téléphone. Les détails et l’inventaire restent consultables à la demande. Sur téléphone, l’animation et ses commandes précèdent la présentation pédagogique.
 
 ## Utiliser l’atelier
 
@@ -71,14 +75,14 @@ Node.js 22+ pour les vérifications et la construction ; Python 3 pour le serveu
 npm run dev
 ```
 
-Ouvrir http://127.0.0.1:8000. Aucun `npm install` n’est nécessaire : l’application n’a pas de dépendance JavaScript externe.
+Ouvrir http://127.0.0.1:3000. Aucun `npm install` n’est nécessaire : l’application n’a pas de dépendance JavaScript externe.
 
 Après construction, `dist/preview.html` est aussi un aperçu autonome qui peut s’ouvrir directement dans un navigateur, sans serveur. La version publiée regroupe les modules dans un script et utilise des noms de fichiers liés au contenu pour que les mises à jour ne mélangent pas anciens scripts et nouvelle interface dans le cache du navigateur.
 
 ```sh
 npm run check
 npm run build
-python3 -m http.server 8000 --directory dist --bind 127.0.0.1
+python3 -m http.server 3000 --directory dist --bind 127.0.0.1
 ```
 
 ## Tests navigateur
@@ -128,6 +132,7 @@ src/style.css          Identité visuelle et mise en page adaptative
 src/world.js           Monde en perspective, dessins et déplacements
 src/processes.js       Rôles, guides et données pédagogiques
 src/content-en.js      Textes anglais des rôles et des huit guides
+src/curriculum.js      Objectifs et tâches par rôle, en français et en anglais
 src/i18n.js            Références FR/EN et traduction locale optionnelle
 src/app.js             Simulation, décisions et collection
 scripts/build.mjs      Construction statique sans dépendance
@@ -141,4 +146,4 @@ tests/languages.py     Langues, lecture continue et cas d’échec de traduction
 
 Les dessins sont créés dans le code ; aucun visuel de la vidéo de référence n’est réutilisé. Aucune licence de redistribution n’a encore été choisie pour ce projet.
 
-La carte ne contient aucun panneau explicatif flottant. Le déroulé complet est regroupé sous la scène ; seule la ligne active est surlignée. Le dossier circule entre les postes et les rôles travaillent sur place, sans aller-retour systématique. Les détails restent disponibles à la demande.
+La collection existante est conservée. Le parcours « Des notes → une checklist » remplace l’ancien exemple de réponse ; une exécution inachevée de cet exemple repart au début pour éviter de mélanger les deux scénarios.

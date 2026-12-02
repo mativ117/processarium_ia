@@ -82,6 +82,40 @@ test('both reference languages cover every UI key, role and guide without partia
   const paths=translationEntries(fr).map(x=>JSON.stringify(x.path));assert.equal(new Set(paths).size,paths.length);
   assert.ok(!translationEntries(en).some(x=>x.path.at(-1)==='id'||x.path.at(-1)==='source'));
 });
+test('the eight guides have distinct lessons and a specific task for every role in both languages',()=>{
+  for(const locale of ['fr','en']){
+    const pack=primaryPack(locale);
+    assert.equal(new Set(pack.guides.map(g=>g.lesson)).size,8);
+    for(const g of pack.guides){
+      assert.ok(g.focus&&g.deliverable&&g.patternLabel);
+      for(const step of g.steps){assert.equal(step.tasks.length,step.actors.length,g.id+': '+step.name);assert.ok(step.tasks.every(x=>typeof x==='string'&&x.length>3));}
+    }
+    const checklist=pack.guides.find(g=>g.id==='reponse');
+    const profile=resourceProfile(checklist,1);
+    assert.equal(profile.agents,0);assert.equal(profile.toolRoles,1);assert.equal(profile.modelRequests,0);
+    assert.ok(translationEntries(pack).some(x=>x.path.includes('tasks')),'automatic editions include the role assignments');
+  }
+});
+test('a fork delivers to every recipient and the next roles use their own received work',async()=>{
+  const world=new World(canvas(),{},()=>{});world.setView(['plan','tri','rech','red'],'plan',['plan'],[]);
+  let now=1;world.animate(now);const pending=world.travelTo(['plan'],{recipients:['tri','rech']});
+  const outgoing=world.travel.routes[0].outgoing;
+  for(const id of ['tri','rech']){const [u,v]=world.getLot(id);assert.ok(outgoing.some(p=>Math.hypot(p.u-u-.9,p.v-v-.8)<.001),id+' must receive the work');}
+  while(world.travel){now+=16;world.animate(now);}assert.equal(await pending,true);
+  const next=world.travelTo(['tri','rech'],{recipients:['red']});
+  for(const route of world.travel.routes){assert.deepEqual(route.source,route.home);assert.equal(route.workStart,0);}
+  world.stopTravel();assert.equal(await next,false);
+});
+test('following a compact expert scene keeps the active workshops in the frame and can return to overview',()=>{
+  const compact={...canvas(),getBoundingClientRect:()=>({width:390,height:300})};
+  const world=new World(compact,{},()=>{}),roles=['plan','rech','arch','code','perf','design','art','test','rel','ops'];
+  world.setView(roles,'plan',['plan','rech'],[]);world.setFollow(true);
+  for(let i=1;i<=200;i++)world.animate(i*16);
+  assert.ok(world.zoom>1.5,'follow must improve the scale on a small screen');
+  for(const id of ['plan','rech']){const [u,v]=world.getLot(id),p=world.screen(u,v);assert.ok(p.x>20&&p.x<370&&p.y>60&&p.y<280,id+' must stay in the frame');}
+  world.center();for(let i=201;i<=400;i++)world.animate(i*16);
+  assert.ok(!world.follow&&Math.abs(world.zoom-1)<.01&&Math.hypot(world.camera.x,world.camera.y)<.01);
+});
 
 test('the file moves continuously between workshops without screen-space explanation panels',async()=>{
  const world=new World(canvas(),{},()=>{});world.setView(['tri','red','rel'],'tri',[],[]);world.animate(1);

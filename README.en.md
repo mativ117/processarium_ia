@@ -6,13 +6,17 @@
 
 Follow a file through a miniature workshop. Each role collects it, works on it and passes the result on. Continuous playback connects scenes without a fixed pause or a position reset. Use Play/Pause, step through manually or choose a speed from 0.75× to 2×. Automatic playback runs the entire demonstration, including represented human decisions, without stopping for each approval. It stops at the end; adding the guide to the collection remains an explicit action. Manual stepping is still available. Reduced-motion settings remove the walking animation.
 
-The default view focuses on the scene and the concrete input/output change. Open “Explore the details” for resources and longer explanations. Roles have distinct signs and accessories, with visual actions for sorting cards, writing, scanning, checking, coding, packaging, designing and manipulating a model. These illustrate work rather than executing it.
+Each guide teaches a distinct mechanism: handoffs, agents versus tools, parallel work and synthesis, evidence-based choices, processing branches, implementation and tests, coordinated production, and quality/access governance. Each announces its lesson and deliverable, with a specific assignment for every role in French and English.
+
+Open workstations have different equipment: sorting trays, writing, review, research, code and test screens, a scanner, assembly, a 3D model, data and release cabinets. Numbered markers link the drawing to the accessible roster. Arrows show handoffs, and a fork reaches every recipient. People carry documents and return to their station while the next task runs.
+
+Action explanations, controls and the complete transcript stay outside the drawn map. Follow the action zooms toward active people and stations; Overview restores the complete map. Larger guides enable following when selected on a phone. On mobile, playback comes before the longer learning explanation. Resources remain available on demand.
 
 ## Eight guides, four levels
 
 | Level | Guides |
 | --- | --- |
-| Simple | An idea into a post; a message into a reply |
+| Simple | An idea into a post; notes into a checklist |
 | Intermediate | Meeting notes into a plan; comparing solutions |
 | Advanced | Calque document conversion; a CoachOS editor feature |
 | Expert | A complete 3D game update; a large-scale document assistant |
@@ -39,7 +43,7 @@ Requires Node.js 22+ and Python 3. No JavaScript dependency installation is need
 
 ```sh
 npm run dev
-# Open http://127.0.0.1:8000
+# Open http://127.0.0.1:3000
 ```
 
 ```sh
@@ -60,4 +64,4 @@ Progress, collection, reference language and speed are stored in this browser on
 
 Drawings are created in code. No assets from the reference video are reused. No redistribution license has been selected.
 
-There are no floating explanation panels over the map. The complete step list appears below it and highlights the active step. The file travels between workshops while roles work at their stations, without repetitive collection trips.
+Existing collections are preserved. Notes → a checklist replaces the reply example. An unfinished run of that older example starts again to avoid mixing the scenarios.

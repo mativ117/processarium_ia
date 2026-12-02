@@ -24,10 +24,10 @@ const guides=[
         stage('Trier',['tri'],'Idée retenue : regrouper les tâches similaires. Exemple : répondre aux messages dans un créneau dédié.',12,12,'Un appel IA illustratif.'),
         stage('Rédiger',['red'],'Les petites tâches fragmentent la journée. Essayez de les regrouper : un créneau pour les messages, un autre pour les démarches.',24,24,'Un appel IA illustratif.'),
         stage('Relire',['rel'],'Pour limiter les interruptions, regroupez les tâches similaires dans un créneau dédié. À adapter aux urgences de votre activité.',12,12,'Un appel IA illustratif ; contenu à valider.')],fix:'Version raccourcie : regroupez les petites tâches similaires, en gardant une exception pour les urgences.',result:'Publication prête'},
-      {id:'reponse',level:0,name:'D’un message à une réponse',shape:'Une chaîne courte',input:'Bonjour, avez-vous reçu mon dossier ? Quelles pièces dois-je encore fournir ?',steps:[
-        stage('Trier',['tri'],'Deux demandes : réception du dossier et pièces manquantes. Ces deux informations ne sont pas fournies.',12,12,'Un appel IA illustratif.'),
-        stage('Rédiger',['red'],'Bonjour, je vérifie la réception de votre dossier et la liste des pièces à fournir, puis reviens vers vous.',24,24,'Un appel IA illustratif.'),
-        stage('Relire',['rel'],'La réponse ne prétend pas que le dossier a été reçu. Il reste à vérifier les faits avant un envoi réel.',12,12,'Un appel IA illustratif ; aucun message envoyé.')],fix:'Réponse courte : Bonjour, je vérifie ces deux points et reviens vers vous. Bonne journée.',result:'Réponse prête, non envoyée'},
+      {id:'reponse',revision:2,level:0,name:'Des notes à une checklist vérifiable',shape:'Extraire → structurer avec un outil → vérifier',input:'Notes fictives : commander les affiches mardi ; Sam réserve la salle ; prévoir des badges, sans responsable ni date précisés.',steps:[
+        stage('Extraire les actions',['tri'],'Trois actions repérées : commander les affiches ; réserver la salle ; préparer les badges. Les informations absentes restent vides.',12,12,'Un appel IA illustratif pour extraire les actions.'),
+        stage('Créer la checklist',['export'],'Trois lignes structurées : affiches — mardi — responsable à préciser ; salle — Sam — date à préciser ; badges — informations à préciser.',4,4,'Un outil de mise en forme locale ; aucun appel au modèle à cette étape.'),
+        stage('Vérifier sans inventer',['rel'],'La checklist conserve les trois actions. Les dates et responsables manquants sont signalés, sans engagement inventé.',12,12,'Un appel IA illustratif ; validation humaine avant utilisation.')],fix:'Correction : laisser le responsable des affiches à préciser. Sam est responsable de la salle uniquement.',result:'Checklist prête à compléter'},
       {id:'reunion',level:1,name:'D’une réunion à un plan d’action',shape:'Répartition → travail parallèle → synthèse',input:'Notes fictives : préparer une démo vendredi. Lina vérifie les chiffres. La page d’accueil est à revoir ; personne n’est encore désigné.',steps:[
         stage('Découper',['plan'],'Séparer les décisions, les tâches et les points qui demandent une confirmation.',15,15,'Un appel IA illustratif.'),
         stage('Analyser en parallèle',['tri','rech'],'Décision : démo vendredi. Action : chiffres à vérifier par Lina. Point manquant : responsable de la page d’accueil.',25,45,'Deux appels IA illustratifs ; les deux postes partagent les notes.'),
@@ -99,10 +99,10 @@ const englishGuides={
     enStep('Write a draft','Small tasks can break up your day. Try grouping them: one time slot for messages, another for routine admin.','One illustrative AI request.'),
     enStep('Review the post','To reduce interruptions, group similar tasks into a dedicated time slot. Adapt this to urgent needs in your work.','One illustrative AI request, followed by your approval.')
   ]},
-  reponse:{title:'A message → a reply',name:'Turn a message into a reply',shape:'Read → draft → check',input:'Hello, have you received my application? Which documents do I still need to send?',fix:'Short reply: Hello, I will check both points and get back to you. Have a good day.',result:'Reply ready, not sent',steps:[
-    enStep('Identify the requests','Two questions: has the application arrived, and which documents are missing? Neither answer has been provided.','One illustrative AI request.'),
-    enStep('Draft a reply','Hello, I will check whether your application has arrived and which documents are required, then get back to you.','One illustrative AI request.'),
-    enStep('Check the facts','The reply does not claim the application has arrived. The facts still need to be checked before a real message is sent.','One illustrative AI request. No message is sent.')
+  reponse:{title:'Notes → a checklist',name:'Turn notes into a verifiable checklist',shape:'Extract → format with a tool → verify',input:'Fictional notes: order posters on Tuesday; Sam books the room; prepare badges, with no owner or date specified.',fix:'Correction: the poster owner remains unassigned. Sam is responsible for the room only.',result:'Checklist ready to complete',steps:[
+    enStep('Extract the actions','Three actions: order posters; book the room; prepare badges. Missing details stay empty.','One illustrative AI request to extract actions.'),
+    enStep('Create the checklist','Three structured rows: posters — Tuesday — owner missing; room — Sam — date missing; badges — details missing.','Local formatting software; no model request in this step.'),
+    enStep('Verify without inventing','The checklist keeps all three actions and flags missing dates and owners without inventing commitments.','One illustrative AI request; human approval before use.')
   ]},
   reunion:{title:'A meeting → an action plan',name:'Turn meeting notes into an action plan',shape:'Split the work → analyze together → combine',input:'Fictional notes: prepare a demo for Friday. Lina will check the figures. The home page needs work, but no one has been assigned to it.',fix:'Correction: distinguish “before Friday” from “on Friday”. The exact deadline for the figures still needs confirmation.',result:'Action plan ready',steps:[
     enStep('Split the notes','Separate decisions, tasks and questions that still need an answer.','One illustrative AI request.'),
@@ -155,20 +155,43 @@ const englishGuides={
   ]}
 };
 
+// Each guide teaches a different mechanism, rather than a larger version of one chain.
+const learningFR={
+ publication:{lesson:'Passer le relais',focus:'Une idée devient un brouillon, puis un texte relu. Chaque rôle transforme le même contenu.',deliverable:'Un post court à valider',patternLabel:'Chaîne de 3 rôles',tasks:[['Garder l’idée utile'],['Écrire le brouillon'],['Nuancer et vérifier']]},
+ reponse:{lesson:'Distinguer agent et outil',focus:'L’agent interprète les notes. L’outil met les actions en tableau. Le contrôle repère les informations manquantes.',deliverable:'Une checklist, sans dates inventées',patternLabel:'Agent → outil → contrôle',tasks:[['Extraire les actions'],['Structurer les lignes'],['Repérer les champs manquants']]},
+ reunion:{lesson:'Partager, puis réunir',focus:'Deux analyses des mêmes notes avancent en parallèle. Le plan final doit réunir leurs résultats.',deliverable:'Des actions, responsables et points ouverts',patternLabel:'Répartition et synthèse',tasks:[['Répartir l’analyse'],['Extraire les engagements','Repérer les incertitudes'],['Réunir les deux analyses'],['Contrôler les faits','Vérifier les dépendances']]},
+ comparatif:{lesson:'Choisir à partir de preuves',focus:'Séparer ce qui est connu de ce qui reste à vérifier. Une recommandation dépend des critères, pas d’un classement magique.',deliverable:'Un choix conditionnel et ses preuves',patternLabel:'Recherche et arbitrage',tasks:[['Définir les critères'],['Rassembler les fiches'],['Comparer les fonctions','Expliquer les compromis'],['Vérifier chaque affirmation']]},
+ calque:{lesson:'Choisir un chemin de traitement',focus:'Texte natif et scan demandent des outils différents. Les sorties se rejoignent avant le contrôle humain.',deliverable:'Un Word et ses incertitudes signalées',patternLabel:'Branche texte / OCR',tasks:[['Contrôler le fichier'],['Orienter les pages'],['Extraire ou reconnaître'],['Assembler le Word','Signaler les écarts'],['Relire les mots incertains']]},
+ coachos:{lesson:'Construire et tester une évolution',focus:'Conception et tests partagent le même contrat. L’implémentation est vérifiée avant la revue.',deliverable:'Une interaction tactile prête pour revue',patternLabel:'Conception, intégration et tests',tasks:[['Cadrer le besoin','Lire les formats existants'],['Définir le geste','Préparer les cas limites'],['Implémenter le geste'],['Tester les interactions','Vérifier les anciens systèmes'],['Préparer la revue']]},
+ eclipse:{lesson:'Coordonner une production',focus:'Quatre métiers produisent des livrables interdépendants. Intégration, mesures et recette conditionnent la livraison.',deliverable:'Une évolution de jeu testée, à décider',patternLabel:'Production et dépendances',tasks:[['Définir le périmètre','Rassembler les contraintes'],['Fixer les interfaces','Examiner le code','Préparer les mesures'],['Représenter l’arbitrage humain'],['Définir les règles','Produire les modèles','Coder les mécaniques','Préparer les essais'],['Vérifier les interfaces','Relier les systèmes','Intégrer les animations'],['Tester les parcours','Mesurer les temps de trame','Vérifier les résultats'],['Corriger la logique','Recaler le contact','Rejouer les tests','Vérifier les allocations'],['Représenter la recette','Vérifier la lisibilité'],['Préparer la version','Vérifier la construction','Vérifier les preuves']]},
+ documentaire:{lesson:'Gérer qualité, accès et exploitation',focus:'Un résultat plausible ne suffit pas : sources, autorisations, fraîcheur et charge doivent aussi être vérifiées.',deliverable:'Un pilote limité avec critères d’arrêt',patternLabel:'Données, évaluations et gouvernance',tasks:[['Définir les usages','Inventorier les sources','Définir les accès'],['Concevoir les interfaces','Définir les données','Préparer l’évaluation','Planifier la capacité'],['Représenter la décision','Vérifier le périmètre autorisé'],['Nettoyer les fragments','Extraire le texte','Conserver la provenance'],['Construire l’index','Créer le service','Préparer le versionnement'],['Assembler la réponse','Retrouver les preuves','Contrôler les citations'],['Évaluer l’exactitude','Tester l’isolation des accès','Tester la non-régression','Mesurer la charge'],['Corriger les dépendances','Invalider les fragments','Corriger le service','Réévaluer les réponses','Revérifier les droits'],['Représenter la décision','Présenter les échecs','Contrôler les cas critiques'],['Préparer la supervision','Définir les seuils','Tester le retour arrière']]}
+};
+const learningEN={
+ publication:{lesson:'Pass work between roles',focus:'An idea becomes a draft, then a reviewed text. Each role transforms the same content.',deliverable:'A short post for approval',patternLabel:'A chain of 3 roles',tasks:[['Keep the useful idea'],['Write the draft'],['Check and qualify']]},
+ reponse:{lesson:'Tell agents and tools apart',focus:'An agent interprets the notes. Software formats the actions. A review flags missing information.',deliverable:'A checklist without invented dates',patternLabel:'Agent → tool → review',tasks:[['Extract the actions'],['Structure the rows'],['Find missing fields']]},
+ reunion:{lesson:'Split work, then combine it',focus:'Two analyses of the same notes run in parallel. The final plan must combine both results.',deliverable:'Actions, owners and open questions',patternLabel:'Parallel work and synthesis',tasks:[['Divide the analysis'],['Extract commitments','Find uncertainties'],['Combine both analyses'],['Check the facts','Check dependencies']]},
+ comparatif:{lesson:'Choose using evidence',focus:'Separate known facts from open questions. A recommendation depends on criteria, not a magic ranking.',deliverable:'A conditional choice with evidence',patternLabel:'Research and trade-offs',tasks:[['Define the criteria'],['Gather the factsheets'],['Compare features','Explain trade-offs'],['Verify each claim']]},
+ calque:{lesson:'Choose a processing path',focus:'Native text and scans need different tools. Their outputs meet before a person reviews them.',deliverable:'A Word file with uncertainties flagged',patternLabel:'Text / OCR branch',tasks:[['Check the file'],['Route the pages'],['Extract or recognize'],['Build the Word file','Flag differences'],['Review uncertain words']]},
+ coachos:{lesson:'Build and test a change',focus:'Design and tests share an agreement. Check the implementation before the review.',deliverable:'A touch interaction ready for review',patternLabel:'Design, integration and tests',tasks:[['Define the need','Read existing formats'],['Design the gesture','Prepare edge cases'],['Build the gesture'],['Test interactions','Check older plays'],['Prepare the review']]},
+ eclipse:{lesson:'Coordinate a production',focus:'Four disciplines produce interdependent work. Integration, measurements and playtesting determine release readiness.',deliverable:'A tested game update for a decision',patternLabel:'Production and dependencies',tasks:[['Define the scope','Gather constraints'],['Agree on interfaces','Review the code','Plan measurements'],['Represent human approval'],['Define the rules','Create models','Build mechanics','Prepare tests'],['Check interfaces','Connect systems','Integrate animation'],['Test journeys','Measure frame times','Review results'],['Fix the logic','Align contact','Repeat tests','Check allocations'],['Represent playtesting','Check readability'],['Prepare the version','Check the build','Review the evidence']]},
+ documentaire:{lesson:'Manage quality, access and operations',focus:'A plausible answer is not enough: sources, permissions, freshness and load also need checks.',deliverable:'A limited pilot with stop criteria',patternLabel:'Data, evaluation and governance',tasks:[['Define use cases','Inventory sources','Define access'],['Design interfaces','Define data','Prepare evaluation','Plan capacity'],['Represent approval','Check permitted scope'],['Clean passages','Extract text','Keep provenance'],['Build the index','Build the service','Prepare versioning'],['Assemble the answer','Retrieve evidence','Check citations'],['Evaluate accuracy','Test access isolation','Test regressions','Measure load'],['Fix dependencies','Invalidate passages','Fix the service','Evaluate answers again','Recheck permissions'],['Represent approval','Present failures','Check critical cases'],['Prepare monitoring','Define thresholds','Test rollback']]}
+};
 
-const frenchTitles={publication:'Une idée → un post',reponse:'Un message → une réponse',reunion:'Une réunion → un plan',comparatif:'Comparer pour choisir',calque:'Calque · lire et convertir',coachos:'CoachOS · faire évoluer l’éditeur',eclipse:'Un jeu 3D · de l’idée à la livraison',documentaire:'Un assistant documentaire à grande échelle'};
+
+const frenchTitles={publication:'Une idée → un post',reponse:'Des notes → une checklist',reunion:'Une réunion → un plan',comparatif:'Choisir un outil, preuves à l’appui',calque:'Calque · lire et convertir',coachos:'CoachOS · faire évoluer l’éditeur',eclipse:'Un jeu 3D · de l’idée à la livraison',documentaire:'Un assistant documentaire à grande échelle'};
 const frUI={
+  missionLabel:'À observer',deliverableLabel:'À l’arrivée',learningLabel:'Ce que tu apprends',nowLabel:'En cours',routeKey:'Passage du travail',followAction:'Suivre l’action',overview:'Vue d’ensemble',teamLabel:'Les rôles de ce parcours',outputShort:'Résultat attendu',agentLegend:'Agent',toolLegend:'Outil local',humanLegend:'Décision humaine représentée',motionNote:'Mouvements réduits selon le réglage de votre appareil.',
   agentOne:'1 agent représenté',toolOne:'1 outil prévu',toolRoleOne:'1 rôle logiciel',modelRequests:'Requêtes au modèle prévues',
   enterFullscreen:'Plein écran',exitFullscreen:'Quitter le plein écran',inventoryTitle:'Équipe, outils et ressources de cette étape',resourceDisclaimer:'Inventaire pédagogique simulé. Aucun agent ni outil réel n’est lancé. Les consommations matérielles et les coûts ne sont pas mesurés.',agentCount:'{n} agents représentés',toolCount:'{n} outils prévus',toolRoleCount:'{n} rôles logiciels',workQuantity:'Travail prévu (secondes)',pageQuantity:'Pages à lire',ocrQuantity:'Pages à reconnaître par OCR',textQuantity:'Pages de texte à extraire',hardwareLabel:'Types de ressources à prévoir : ',hardwareUnknown:'Quantités CPU/GPU, mémoire et coûts : non mesurés.',humanRequired:'Validation humaine nécessaire',
   typeNames:{editorial:'Agent rédactionnel',quality:'Agent de contrôle',coordination:'Agent coordinateur',research:'Agent de recherche',design:'Agent de conception',engineering:'Agent technique',delivery:'Agent de livraison',tool:'Outil logiciel local'},
-  toolNames:{model:'Modèle de langage · simulé',file:'Lecture de fichier · locale',pdf:'PDF.js · lecture PDF',ocr:'Tesseract · reconnaissance de caractères',word:'Assemblage Word',validation:'Contrôle de structure',comparison:'Comparaison des pages',docs:'Documentation',design:'Conception',test:'Tests',react:'React · interface',storage:'Stockage local',browser:'Navigateur de test',build:'Construction du site',code:'Éditeur de code',profiling:'Mesures de performance',blender:'Blender · création 3D',three:'Three.js · rendu 3D',devices:'Appareils de test',index:'Index de recherche',access:'Contrôles d’accès',monitoring:'Supervision'},hardwareNames:{cpu:'Processeur (CPU)',gpu:'Puce graphique (GPU)',memory:'Mémoire'},
+  toolNames:{checklist:'Checklist · mise en forme locale',model:'Modèle de langage · simulé',file:'Lecture de fichier · locale',pdf:'PDF.js · lecture PDF',ocr:'Tesseract · reconnaissance de caractères',word:'Assemblage Word',validation:'Contrôle de structure',comparison:'Comparaison des pages',docs:'Documentation',design:'Conception',test:'Tests',react:'React · interface',storage:'Stockage local',browser:'Navigateur de test',build:'Construction du site',code:'Éditeur de code',profiling:'Mesures de performance',blender:'Blender · création 3D',three:'Three.js · rendu 3D',devices:'Appareils de test',index:'Index de recherche',access:'Contrôles d’accès',monitoring:'Supervision'},hardwareNames:{cpu:'Processeur (CPU)',gpu:'Puce graphique (GPU)',memory:'Mémoire'},
 
   inputLabel:'Ce qui arrive',outputExpected:'Ce que cette étape doit produire',outputReady:'Ce qui a changé',showDetails:'Comprendre les détails',hideDetails:'Revenir à la scène',
 
   pageTitle:'Processarium — Les idées prennent vie',brandTagline:'LES IDÉES PRENNENT VIE',home:'Processarium, accueil',demo:'Démonstration interactive',collection:'Ma collection',explore:'CHOISIR UN GUIDE',headline:'De l’idée au concret.',intro:'Comprends comment une idée devient un résultat, en suivant le travail de chaque rôle.',
   levels:['1 · Simple','2 · Intermédiaire','3 · Avancé','4 · Expert'],levelLabels:['NIVEAU 1 · SIMPLE','NIVEAU 2 · INTERMÉDIAIRE','NIVEAU 3 · AVANCÉ','NIVEAU 4 · EXPERT'],
-  subtitles:['Un dossier passe d’un rôle au suivant : trier, écrire, relire.','Plusieurs rôles se partagent le travail et réunissent leurs résultats.','Un projet technique : choisir un chemin, construire et vérifier.','Une grande équipe coordonne conception, calculs, tests et décisions.'],
-  defaults:['aucun prérequis. Une idée ou un message suffit.','savoir formuler une demande et relire un résultat.','comprendre un livrable technique et ses vérifications.','connaître la conception, les tests et les limites des outils.'],
+  subtitles:['Suivre une chaîne courte et distinguer un agent d’un outil.','Plusieurs rôles se partagent le travail et réunissent leurs résultats.','Un projet technique : choisir un chemin, construire et vérifier.','Une grande équipe coordonne conception, calculs, tests et décisions.'],
+  defaults:['aucun prérequis. Une idée ou quelques notes suffisent.','savoir formuler une demande et relire un résultat.','comprendre un livrable technique et ses vérifications.','connaître la conception, les tests et les limites des outils.'],
   guidePicker:'Choisir un guide',catalogFoot:'Un guide terminé, une équipe dans ta collection.',guidesAvailable:'Guides disponibles',simulation:'Simulation du processus',rolesLabel:'Inspecter les rôles',stepsLabel:'Étapes du processus',inspector:'Ce que le processus produit',canvasLabel:'Atelier miniature. Le dossier passe entre les rôles. Les boutons sous la carte permettent de les inspecter.',
   beforeStart:'Lance la lecture et suis le dossier. Les postes éclairés montrent qui travaille.',play:'Lecture',pause:'Pause',playAria:'Lancer la lecture continue',pauseAria:'Mettre la lecture en pause',next:'Étape suivante',replay:'Rejouer',speed:'Vitesse',zoomIn:'Zoomer',zoomOut:'Dézoomer',center:'Centrer',mapControls:'Vue de l’atelier',current:'Poste courant',contributed:'A contribué',parallel:'{n} postes en parallèle',rolesSteps:'{roles} rôles · {steps} étapes',guideInfo:'{steps} étapes · {roles} rôles',completed:'terminé',
   start:'Commencer',finished:'Guide terminé ✓',collected:'Ajouté à la collection',humanGate:'À toi de décider',humanAction:'Valider cette étape',humanExplain:'Le parcours attend ton accord. Lis le résultat, puis valide pour continuer.',finalExplain:'Le résultat est prêt. Tu peux demander une correction ou terminer le guide.',finishGuide:'Terminer le guide',correct:'↶ Demander une correction',applyFix:'Appliquer la correction',verifyAgain:'Vérifier à nouveau',correctionPending:'Retour au poste de travail',correctionApplied:'Correction appliquée',correctionChecked:'Nouvelle vérification terminée',
@@ -180,15 +203,16 @@ const frUI={
   languages:'Langue',moreLanguages:'Autres langues',languageDialogTitle:'Générer une traduction',languageIntro:'Le français et l’anglais sont les versions de référence. Les autres langues sont générées automatiquement et peuvent contenir des erreurs.',languageTarget:'Langue souhaitée ou code de langue',languagePlaceholder:'Ex. : es, de, ar, ja…',generate:'Générer',cancel:'Annuler',translationPreparing:'Préparation de la traduction…',translationProgress:'Traduction : {done}/{total} textes',translationDownloading:'Téléchargement du modèle par le navigateur…',translationUnavailable:'Ce navigateur ne propose pas la traduction locale. Garde le français ou l’anglais, ou utilise la commande « Traduire la page » de ton navigateur.',translationUnsupported:'Cette langue n’est pas prise en charge par le moteur de ce navigateur. Les versions FR et EN restent disponibles.',translationInvalid:'Saisis un code de langue valide, par exemple es, de, ar ou ja.',translationFailed:'La traduction n’a pas abouti. La langue précédente reste active. Tu peux réessayer ou choisir FR/EN.',translationCancelled:'Traduction annulée. La langue précédente reste active.',translationLocal:'La traduction utilise le moteur du navigateur. Il peut télécharger un modèle ; aucun service de traduction tiers n’est intégré au site.',automaticWarning:'Traduction automatique — des erreurs sont possibles. FR et EN restent les versions de référence.',primaryLanguages:'Versions de référence',
 };
 const enUI={
+  missionLabel:'Watch for this',deliverableLabel:'At the finish',learningLabel:'What you learn',nowLabel:'In progress',routeKey:'Work handoff',followAction:'Follow the action',overview:'Overview',teamLabel:'The roles in this guide',outputShort:'Expected result',agentLegend:'Agent',toolLegend:'Local tool',humanLegend:'Represented human decision',motionNote:'Reduced motion follows your device setting.',
   agentOne:'1 represented agent',toolOne:'1 planned tool',toolRoleOne:'1 software role',modelRequests:'Planned model requests',
   enterFullscreen:'Full screen',exitFullscreen:'Exit full screen',inventoryTitle:'This step’s team, tools and resources',resourceDisclaimer:'Simulated learning inventory. No real agent or tool is run. Hardware consumption and costs are not measured.',agentCount:'{n} represented agents',toolCount:'{n} planned tools',toolRoleCount:'{n} software roles',workQuantity:'Planned work (seconds)',pageQuantity:'Pages to read',ocrQuantity:'Pages requiring OCR',textQuantity:'Text pages to extract',hardwareLabel:'Resource types to plan for: ',hardwareUnknown:'CPU/GPU usage, memory amounts and costs: not measured.',humanRequired:'Human approval required',
   typeNames:{editorial:'Writing agent',quality:'Review agent',coordination:'Coordinator agent',research:'Research agent',design:'Design agent',engineering:'Engineering agent',delivery:'Release agent',tool:'Local software tool'},
-  toolNames:{model:'Language model · simulated',file:'Local file reader',pdf:'PDF.js · PDF reading',ocr:'Tesseract · character recognition',word:'Word assembly',validation:'Structure validation',comparison:'Page comparison',docs:'Documentation',design:'Design',test:'Tests',react:'React · interface',storage:'Local storage',browser:'Test browser',build:'Site build',code:'Code editor',profiling:'Performance measurement',blender:'Blender · 3D creation',three:'Three.js · 3D rendering',devices:'Test devices',index:'Search index',access:'Access checks',monitoring:'Monitoring'},hardwareNames:{cpu:'Processor (CPU)',gpu:'Graphics processor (GPU)',memory:'Memory'},
+  toolNames:{checklist:'Checklist · local formatting',model:'Language model · simulated',file:'Local file reader',pdf:'PDF.js · PDF reading',ocr:'Tesseract · character recognition',word:'Word assembly',validation:'Structure validation',comparison:'Page comparison',docs:'Documentation',design:'Design',test:'Tests',react:'React · interface',storage:'Local storage',browser:'Test browser',build:'Site build',code:'Code editor',profiling:'Performance measurement',blender:'Blender · 3D creation',three:'Three.js · 3D rendering',devices:'Test devices',index:'Search index',access:'Access checks',monitoring:'Monitoring'},hardwareNames:{cpu:'Processor (CPU)',gpu:'Graphics processor (GPU)',memory:'Memory'},
 
   inputLabel:'What comes in',outputExpected:'What this step will produce',outputReady:'What changed',showDetails:'Explore the details',hideDetails:'Back to the scene',
 
   pageTitle:'Processarium — See ideas take shape',brandTagline:'SEE IDEAS TAKE SHAPE',home:'Processarium home',demo:'Interactive demonstration',collection:'My collection',explore:'CHOOSE A GUIDE',headline:'From idea to outcome.',intro:'Follow each role to understand how an idea becomes a concrete result.',
-  levels:['1 · Simple','2 · Intermediate','3 · Advanced','4 · Expert'],levelLabels:['LEVEL 1 · SIMPLE','LEVEL 2 · INTERMEDIATE','LEVEL 3 · ADVANCED','LEVEL 4 · EXPERT'],subtitles:['One file passes between roles: sort, write and review.','Several roles share the work and bring their findings together.','A technical project: choose a path, build and check.','A larger team coordinates design, processing, tests and decisions.'],defaults:['no prior knowledge needed. Start with an idea or a message.','be able to explain a request and review a result.','understand a technical deliverable and its checks.','be familiar with design, testing and tool limitations.'],
+  levels:['1 · Simple','2 · Intermediate','3 · Advanced','4 · Expert'],levelLabels:['LEVEL 1 · SIMPLE','LEVEL 2 · INTERMEDIATE','LEVEL 3 · ADVANCED','LEVEL 4 · EXPERT'],subtitles:['Follow a short chain and tell agents and tools apart.','Several roles share the work and bring their findings together.','A technical project: choose a path, build and check.','A larger team coordinates design, processing, tests and decisions.'],defaults:['no prior knowledge needed. Start with an idea or a few notes.','be able to explain a request and review a result.','understand a technical deliverable and its checks.','be familiar with design, testing and tool limitations.'],
   guidePicker:'Choose a guide',catalogFoot:'Finish a guide to add its team to your collection.',guidesAvailable:'Available guides',simulation:'Process simulation',rolesLabel:'Inspect the roles',stepsLabel:'Process steps',inspector:'What the process produces',canvasLabel:'Miniature workshop. A file passes between roles. Use the buttons below the scene to inspect each role.',
   beforeStart:'Press Play and follow the people carrying the file. Highlighted workshops show who is working.',play:'Play',pause:'Pause',playAria:'Start continuous playback',pauseAria:'Pause playback',next:'Next step',replay:'Replay',speed:'Speed',zoomIn:'Zoom in',zoomOut:'Zoom out',center:'Center',mapControls:'Workshop view',current:'Current workshop',contributed:'Has contributed',parallel:'{n} roles in parallel',rolesSteps:'{roles} roles · {steps} steps',guideInfo:'{steps} steps · {roles} roles',completed:'completed',
   start:'Start',finished:'Guide completed ✓',collected:'Added to your collection',humanGate:'Your decision',humanAction:'Approve this step',humanExplain:'The process is waiting for you. Read the result, then approve it to continue.',finalExplain:'The result is ready. Request a correction or finish the guide.',finishGuide:'Finish the guide',correct:'↶ Request a correction',applyFix:'Apply the correction',verifyAgain:'Check again',correctionPending:'Back to the workshop',correctionApplied:'Correction applied',correctionChecked:'New checks completed',
@@ -201,8 +225,8 @@ const enUI={
 };
 
 function primaryPack(locale){
-  if(locale==='en')return {locale:'en',automatic:false,ui:enUI,agents:Object.fromEntries(Object.entries(agents).map(([id,a])=>[id,{...a,...englishAgents[id]}])),guides:guides.map(g=>({...g,...englishGuides[g.id],steps:g.steps.map((s,i)=>({...s,...englishGuides[g.id].steps[i]}))}))};
-  return {locale:'fr',automatic:false,ui:frUI,agents,guides:guides.map(g=>({...g,title:frenchTitles[g.id]}))};
+  const en=locale==='en',learning=en?learningEN:learningFR;
+  return {locale:en?'en':'fr',automatic:false,ui:en?enUI:frUI,agents:en?Object.fromEntries(Object.entries(agents).map(([id,a])=>[id,{...a,...englishAgents[id]}])):agents,guides:guides.map(g=>{const {tasks,...lesson}=learning[g.id];return {...g,...(en?englishGuides[g.id]:{title:frenchTitles[g.id]}),...lesson,steps:g.steps.map((s,i)=>({...s,...(en?englishGuides[g.id].steps[i]:{}),tasks:tasks[i]}))};})};
 }
 function message(ui,key,values={}){return String(ui[key]??key).replace(/\{(\w+)\}/g,(match,name)=>values[name]??match);}
 
@@ -211,7 +235,7 @@ function translationEntries(pack){
   const visit=(value,path)=>{if(typeof value==='string')entries.push({path,value});else if(value&&typeof value==='object')for(const [key,item] of Object.entries(value))visit(item,[...path,key]);};
   visit(pack.ui,['ui']);
   for(const [id,a] of Object.entries(pack.agents))for(const key of ['name','detail','kind'])if(a[key])visit(a[key],['agents',id,key]);
-  pack.guides.forEach((g,i)=>{for(const key of ['name','title','shape','input','requires','fix','result'])if(g[key])visit(g[key],['guides',i,key]);g.steps.forEach((s,j)=>{for(const key of ['name','output','resource'])visit(s[key],['guides',i,'steps',j,key]);});});
+  pack.guides.forEach((g,i)=>{for(const key of ['name','title','shape','input','requires','fix','result','lesson','focus','deliverable','patternLabel'])if(g[key])visit(g[key],['guides',i,key]);g.steps.forEach((s,j)=>{for(const key of ['name','output','resource','tasks'])visit(s[key],['guides',i,'steps',j,key]);});});
   return entries;
 }
 async function generateLanguage(target,{signal,onProgress=()=>{},onDownload=()=>{}}={}){
@@ -247,6 +271,7 @@ async function generateLanguage(target,{signal,onProgress=()=>{},onDownload=()=>
 const roleTypes={tri:'editorial',red:'editorial',rel:'quality',plan:'coordination',rech:'research',design:'design',code:'engineering',test:'quality',lecture:'tool',export:'tool',art:'design',arch:'coordination',data:'engineering',perf:'engineering',ops:'delivery',security:'quality',eval:'quality'};
 const inventories={
   calque:[['file'],['pdf'],['pdf','ocr'],['word','validation'],['comparison']],
+  reponse:[['model'],['checklist'],['model']],
   coachos:[['docs'],['design','test'],['react','storage'],['test','browser'],['build']],
   eclipse:[['docs'],['code','profiling'],['docs'],['blender','three','test'],['blender','three','build'],['browser','profiling'],['code','blender','test','profiling'],['devices'],['build','test']],
   documentaire:[['docs'],['index','test','profiling'],['access'],['pdf','ocr','storage'],['index','model','storage'],['index','model'],['test','access','profiling'],['index','code','test'],['docs'],['monitoring','test']]
@@ -259,7 +284,7 @@ function resourceProfile(g,index,{input='mixed',actors=null}={}){
   if(g.level>=2){hardware.add('cpu');hardware.add('memory');}
   if(g.id==='eclipse'&&tools.some(x=>['blender','three','profiling','devices'].includes(x)))hardware.add('gpu');
   const quantities=g.id==='calque'&&index===2?{pages:12,ocrPages:input==='text'?0:input==='scan'?12:8,textPages:input==='text'?12:input==='scan'?0:4}:null;
-  const calls={publication:[1,1,1],reponse:[1,1,1],reunion:[1,2,1,2],comparatif:[1,0,2,1]};
+  const calls={publication:[1,1,1],reponse:[1,0,1],reunion:[1,2,1,2],comparatif:[1,0,2,1]};
   const modelRequests=g.id==='calque'?0:calls[g.id]?.[Math.min(index,g.steps.length-1)]??null;
   return {modelRequests,agents:ids.filter(id=>roleTypes[id]!=='tool').length,toolRoles:ids.filter(id=>roleTypes[id]==='tool').length,tools:[...new Set(tools)],hardware:[...hardware],workSeconds:step.effort,quantities,human:!!step.human};
 }
@@ -306,6 +331,7 @@ const palette = {
   ops:['#8e9381','#dce2d1'],security:['#8c8da7','#dddceb'],eval:['#a79278','#e5ddca']
 };
 const roleVisuals={tri:'▤',red:'✎',rel:'✓',plan:'⑂',rech:'⌕',design:'▱',code:'{}',test:'☑',lecture:'▥',export:'▣',art:'◇',arch:'⌘',data:'≋',perf:'↗',ops:'⇧',security:'⬡',eval:'≔'};
+const roleColors=Object.fromEntries(Object.entries(palette).map(([id,colors])=>[id,colors[0]]));
 const lots = [[-3,-3],[0,-3],[3,-3],[-3,0],[0,0],[3,0],[0,3]];
 const iso = (u,v) => ({ x:(u-v)*39,y:(u+v)*20 });
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -336,39 +362,46 @@ function routePoint(points,progress){
   }
   return {...points.at(-1)};
 }
+function deliveryRoute(from,targets){
+  const points=[{...from}];
+  for(const target of targets){points.push(...groundRoute(points.at(-1),target).slice(1));}
+  points.distances=points.slice(1).map((p,i)=>Math.hypot(p.u-points[i].u,p.v-points[i].v));points.distance=points.distances.reduce((a,b)=>a+b,0);return points;
+}
 
 class World {
   constructor(canvas, names, onSelect) {
     this.canvas=canvas; this.ctx=canvas.getContext('2d'); this.names=names; this.onSelect=onSelect;
-    this.roles=[];this.selected='';this.active=[];this.done=new Set();this.people=[];
+    this.roles=[];this.selected='';this.active=[];this.done=new Set();this.people=[];this.edges=[];this.follow=false;this.camera={x:0,y:0};
     this.zoom=1;this.targetZoom=1;this.pan={x:0,y:0};this.time=0;this.visible=true;this.speed=1;this.lastFrame=0;this.handoff={u:-4,v:3};this.onProgress=()=>{};this.paused=true;
     this.reduced=matchMedia('(prefers-reduced-motion: reduce)');
     this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(canvas);
     this.observer=new IntersectionObserver(entries=>{this.visible=entries[0].isIntersecting;});this.observer.observe(canvas);
     canvas.addEventListener('pointerdown',e=>{this.drag={x:e.clientX,y:e.clientY,ox:this.pan.x,oy:this.pan.y,moved:false};canvas.setPointerCapture(e.pointerId);});
-    canvas.addEventListener('pointermove',e=>{if(!this.drag)return;const dx=e.clientX-this.drag.x,dy=e.clientY-this.drag.y;if(Math.hypot(dx,dy)>5)this.drag.moved=true;if(this.drag.moved){this.pan.x=this.drag.ox+dx;this.pan.y=this.drag.oy+dy;}});
+    canvas.addEventListener('pointermove',e=>{if(!this.drag)return;const dx=e.clientX-this.drag.x,dy=e.clientY-this.drag.y;if(Math.hypot(dx,dy)>5)this.drag.moved=true;if(this.drag.moved){this.setFollow(false);this.pan.x=this.drag.ox+dx;this.pan.y=this.drag.oy+dy;}});
     canvas.addEventListener('pointerup',e=>{if(this.drag&&!this.drag.moved){const box=canvas.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;let near=null,distance=Infinity;for(const role of this.roles){const lot=this.getLot(role),point=this.screen(lot[0],lot[1]);const d=Math.hypot(point.x-x,point.y-y-26*this.scale);if(d<distance){distance=d;near=role;}}if(distance<65*this.scale&&near)this.onSelect(near);}this.drag=null;});
     canvas.addEventListener('pointercancel',()=>{this.drag=null;});
     this.animate=this.animate.bind(this);this.resize();requestAnimationFrame(this.animate);
   }
-  resize(){const box=this.canvas.getBoundingClientRect();this.width=box.width;this.height=box.height;const dpr=Math.min(devicePixelRatio||1,2);this.canvas.width=Math.round(box.width*dpr);this.canvas.height=Math.round(box.height*dpr);this.dpr=dpr;const radius=this.roles.length>7?7:5.2;this.baseScale=Math.max(.08,Math.min((box.width-34)/(radius*156+9),(box.height-85)/(radius*80+44)));if(this.ctx)this.draw();}
-  screen(u,v){const p=iso(u,v);return {x:this.width/2+this.pan.x+p.x*this.scale,y:this.height*.53+this.pan.y+p.y*this.scale};}
+  resize(){const box=this.canvas.getBoundingClientRect();this.width=box.width;this.height=box.height;const dpr=Math.min(devicePixelRatio||1,2);this.canvas.width=Math.round(box.width*dpr);this.canvas.height=Math.round(box.height*dpr);this.dpr=dpr;this.radius=this.roles.length>7?6.6:this.roles.length===3?4.3:5.2;this.baseScale=Math.max(.08,Math.min((box.width-24)/(this.radius*156+9),(box.height-36)/(this.radius*80+70)));if(this.ctx)this.draw();}
+  screen(u,v){const p=iso(u,v);return {x:this.width/2+this.pan.x+this.camera.x+p.x*this.scale,y:this.height*.55+this.pan.y+this.camera.y+p.y*this.scale};}
   get scale(){return this.baseScale*this.zoom;}
   getLot(id){return this.placements?.[id]||[0,0];}
   setView(roles,selected,active,done,reset=false){
     if(reset||roles.join()!==this.roles.join()){
-      this.roles=roles;this.placements={};const expanded=Array.from({length:roles.length},(_,i)=>[-4.5+(i%4)*3,-3+Math.floor(i/4)*3]);const sparse=roles.length===3?[[-3,-1],[0,2],[3,-1]]:roles.length>7?expanded:lots;
+      this.roles=roles;this.placements={};const expanded=Array.from({length:roles.length},(_,i)=>[-4.5+(i%4)*3,-3+Math.floor(i/4)*3]);const sparse=roles.length===3?[[-2.8,1.4],[0,0],[2.8,-1.4]]:roles.length>7?expanded:lots;
       roles.forEach((id,i)=>this.placements[id]=sparse[i]);
       this.people=roles.map((id,i)=>{const [u,v]=this.getLot(id);return {id,u:u+.9,v:v+.8,phase:i*1.7};});
-      this.zoom=1;this.pan={x:0,y:0};
-      this.targetZoom=1;this.handoff=roles.length>7?{u:-6,v:5}:{u:-4.2,v:3.8};
+      this.zoom=1;this.pan={x:0,y:0};this.camera={x:0,y:0};this.setFollow(false);
+      this.targetZoom=1;this.handoff=roles.length>7?{u:-6,v:5}:{u:-4.2,v:3.8};this.inbox=new Set();
       this.resize();
     }
     this.selected=selected;this.active=active;this.done=new Set(done);
     if(this.ctx)this.draw();
   }
-  changeZoom(delta){this.targetZoom=Math.max(.65,Math.min(2.4,this.targetZoom+delta));}
-  center(){this.targetZoom=1;this.pan={x:0,y:0};}
+  setFlow(steps,index){this.stepIndex=index;this.edges=[];steps.slice(0,-1).forEach((step,i)=>{for(const from of step.actors)for(const to of steps[i+1].actors)if(from!==to)this.edges.push({from,to,stage:i});});}
+  setFollow(value){this.follow=value;this.onFollow?.(value);}
+  changeZoom(delta){this.setFollow(false);this.targetZoom=Math.max(.65,Math.min(2.8,this.targetZoom+delta));}
+  center(){this.setFollow(false);this.targetZoom=1;this.pan={x:0,y:0};}
   stopTravel(){if(this.travel){const resolve=this.travel.resolve;this.travel=null;this.people.forEach(p=>{p.walking=false;p.package=false;p.working=false;});resolve(false);}}
   pauseTravel(){this.paused=true;if(this.travel)this.travel.pausedAt=true;}
   resumeTravel(){this.paused=false;if(this.travel)this.travel.pausedAt=false;}
@@ -379,25 +412,27 @@ class World {
     const source={...this.handoff};
     const routes=moving.map((person,i)=>{
       const [u,v]=this.getLot(person.id),home={u:u+.9,v:v+.8},from={u:person.u,v:person.v};
-      const next=recipients[i%recipients.length],lot=next?this.getLot(next):null;
-      const target=lot?{u:lot[0]+.9,v:lot[1]+.8}:home;
-      const collect=groundRoute(from,source),deliver=groundRoute(source,home),outgoing=groundRoute(home,target);
+      const receiving=recipients.filter((_,j)=>j%moving.length===i);
+      if(!receiving.length&&recipients.length)receiving.push(recipients[i%recipients.length]);
+      const destinations=receiving.map(id=>{const [u,v]=this.getLot(id);return {u:u+.9,v:v+.8};});
+      const target=destinations.at(-1)||home,origin=this.inbox?.has(person.id)?home:source;
+      const collect=groundRoute(from,origin),deliver=groundRoute(origin,home),outgoing=deliveryRoute(home,destinations);
       const total=collect.distance+deliver.distance+outgoing.distance+6;
-      return {person,source,home,from,target,collect,deliver,outgoing,workStart:(collect.distance+deliver.distance)/total,workEnd:(collect.distance+deliver.distance+6)/total,pickup:collect.distance/total,total};
+      return {person,source:origin,home,from,target,collect,deliver,outgoing,workStart:(collect.distance+deliver.distance)/total,workEnd:(collect.distance+deliver.distance+6)/total,pickup:collect.distance/total,total};
     });
     for(const person of this.people){
       if(ids.includes(person.id)){person.returning=null;continue;}
       const [u,v]=this.getLot(person.id),home={u:u+.9,v:v+.8};
       const path=groundRoute(person,home);person.returning=path.distance>.05?{path,progress:0}:null;
     }
-    if(this.reduced.matches&&!automatic){routes.forEach(r=>Object.assign(r.person,r.target));this.handoff={...(routes.at(-1)?.target||source)};return Promise.resolve(true);}
+    if(this.reduced.matches&&!automatic){routes.forEach(r=>Object.assign(r.person,r.target));this.handoff={...(routes.at(-1)?.target||source)};this.inbox=new Set(recipients);return Promise.resolve(true);}
     const routeDuration=Math.max(6000,...routes.map(r=>(r.total-6)*260+2000));
-    return new Promise(resolve=>{this.travel={routes,resolve,elapsed:0,progress:0,phase:'transfer',pausedAt:false,duration:this.reduced.matches?1800:routeDuration};});
+    return new Promise(resolve=>{this.travel={routes,recipients,resolve,elapsed:0,progress:0,phase:'transfer',pausedAt:false,duration:this.reduced.matches?1800:routeDuration};});
   }
   animate(now){
     const dt=this.lastFrame?Math.min(50,Math.max(0,now-this.lastFrame)):0;this.lastFrame=now;
     if(!this.paused)this.time+=dt*this.speed;
-    this.zoom=this.reduced.matches?this.targetZoom:lerp(this.zoom,this.targetZoom,1-Math.exp(-dt/140));
+    this.zoom=this.reduced.matches?this.targetZoom:lerp(this.zoom,this.targetZoom,1-Math.exp(-dt/(this.follow?450:140)));
     if(this.travel&&!this.travel.pausedAt){
       const t=this.travel;t.elapsed+=dt*this.speed;t.progress=Math.min(1,t.elapsed/t.duration);
       const workStart=Math.max(...t.routes.map(r=>r.workStart)),workEnd=Math.max(...t.routes.map(r=>r.workEnd));
@@ -425,8 +460,17 @@ class World {
         if(trip.progress>=1)person.returning=null;
       }
       this.onProgress(t.progress,t.phase);
-      if(t.progress>=1){for(const r of t.routes){Object.assign(r.person,r.target);r.person.walking=false;r.person.package=false;r.person.working=false;}this.handoff={...t.routes.at(-1)?.target||this.handoff};this.travel=null;t.resolve(true);}
+      if(t.progress>=1){for(const r of t.routes){Object.assign(r.person,r.target);r.person.walking=false;r.person.package=false;r.person.working=false;}this.handoff={...t.routes.at(-1)?.target||this.handoff};this.inbox=new Set(t.recipients);this.travel=null;t.resolve(true);}
     }
+    if(this.follow&&this.active.length){
+      const points=this.active.flatMap(id=>{const person=this.people.find(p=>p.id===id),[u,v]=this.getLot(id),home=iso(u,v),p=person?iso(person.u,person.v):home;return [{x:home.x-64,y:home.y-128},{x:home.x+64,y:home.y+45},{x:p.x-25,y:p.y-45},{x:p.x+25,y:p.y+15}];});
+      const xs=points.map(p=>p.x),ys=points.map(p=>p.y),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+      const fit=Math.min((this.width-30)/Math.max(220,Math.max(...xs)-Math.min(...xs)),(this.height-30)/Math.max(180,Math.max(...ys)-Math.min(...ys)));
+      this.targetZoom=Math.max(1,Math.min(2.8,fit/this.baseScale));
+      const ease=this.reduced.matches?1:1-Math.exp(-dt/450);
+      this.camera.x=lerp(this.camera.x,-cx*this.scale,ease);this.camera.y=lerp(this.camera.y,-cy*this.scale+(this.height/2-this.height*.55),ease);
+    }
+    if(!this.follow){const ease=this.reduced.matches?1:1-Math.exp(-dt/300);this.camera.x=lerp(this.camera.x,0,ease);this.camera.y=lerp(this.camera.y,0,ease);}
     if(this.visible&&this.ctx)this.draw();
     requestAnimationFrame(this.animate);
   }
@@ -436,14 +480,14 @@ class World {
   tile(u,v,fill,size=.5){const points=[iso(u-size,v-size),iso(u+size,v-size),iso(u+size,v+size),iso(u-size,v+size)];this.poly(points.map(p=>[p.x,p.y]),fill);}
   draw(){
     const c=this.ctx,w=this.width,h=this.height,s=this.scale;if(w<40||h<100)return;c.setTransform(this.dpr,0,0,this.dpr,0,0);c.clearRect(0,0,w,h);
-    c.translate(w/2+this.pan.x,h*.53+this.pan.y);c.scale(s,s);
-    const radius=this.roles.length>7?7:5.2,edge=Math.floor(radius),corners=[iso(-radius,-radius),iso(radius,-radius),iso(radius,radius),iso(-radius,radius)];
+    c.translate(w/2+this.pan.x+this.camera.x,h*.55+this.pan.y+this.camera.y);c.scale(s,s);
+    const radius=this.radius,edge=Math.floor(radius),corners=[iso(-radius,-radius),iso(radius,-radius),iso(radius,radius),iso(-radius,radius)];
     this.ellipse(5,58,radius*65,radius*30,'#203c2810');
-    this.poly(corners.map(p=>[p.x,p.y+14]),'#bdc8ad');
-    this.poly(corners.map(p=>[p.x,p.y]),'#dce3ca','#c5d0b6');
+    this.poly(corners.map(p=>[p.x,p.y+16]),'#bdcdbb');
+    this.poly(corners.map(p=>[p.x,p.y]),'#e4eddd','#d0decb');
     for(let u=-edge;u<=edge;u++)for(let v=-edge;v<=edge;v++){
       if(Math.abs(u)===edge||Math.abs(v)===edge)this.tile(u,v,'#e9e8d4',.39);
-      else if((u*13+v*7)%5===0)this.tile(u,v,'#d5dfbf',.49);
+      else if((u*13+v*7)%5===0)this.tile(u,v,'#d8e6d1',.49);
       if(u===0||v===0)this.tile(u,v,'#ede9d7',.49);
     }
     // The movement corridors sit between lots rather than running through buildings.
@@ -452,6 +496,7 @@ class World {
     for(const v of streetsV){const a=iso(-edge+.7,v),b=iso(edge-.7,v);this.line([[a.x,a.y],[b.x,b.y]],'#eae7d4',15);}
     // Each workshop has its own paved approach to the shared paths.
     for(const id of this.roles){const [u,v]=this.getLot(id);for(let x=Math.min(0,u);x<=Math.max(0,u);x++)this.tile(x,v+1,'#eae7d4',.32);}
+    this.flow();
     if(this.travel&&!this.reduced.matches){
       for(const r of this.travel.routes){
         if(!r.person.walking)continue;
@@ -459,48 +504,97 @@ class World {
         this.ctx.setLineDash([3,6]);this.line(path.map(p=>{const v=iso(p.u,p.v);return[v.x,v.y];}),'#b6935640',1);this.ctx.setLineDash([]);
       }
     }
-    const trees=this.roles.length>7?[[-6,-5],[-3,-5],[2,-5],[5,-5],[-6,0],[-6,4],[-3,5],[2,5],[6,4],[6,0]]:[[-4,-4],[-2,-4],[2,-4],[4,-4],[-4,0],[-4,3],[-2,4],[2,4],[4,3],[4,0]];
+    const trees=this.roles.length>7?[[-6,-5],[2,-5],[-6,4],[6,4]]:this.roles.length===3?[[-3.4,-2.8],[.8,-3.4],[3.3,2.7],[-2.8,3.4]]:[[-4,-4],[2,-4],[-4,3],[4,3]];
     const objects=trees.map(([u,v],i)=>({depth:u+v,draw:()=>this.tree(u,v,i)}));
     for(const id of this.roles){const [u,v]=this.getLot(id);objects.push({depth:u+v,draw:()=>this.building(id,u,v)});}
     for(const person of this.people)objects.push({depth:person.u+person.v+.1,draw:()=>this.person(person)});
     objects.sort((a,b)=>a.depth-b.depth).forEach(o=>o.draw());
     const labeled=this.width<510?new Set([this.selected,this.active[0]]):this.roles.length>7?new Set([this.selected,...this.active.slice(0,3)]):new Set(this.roles);
-    for(const id of this.roles){const [u,v]=this.getLot(id),p=iso(u,v);if(!labeled.has(id))continue;this.label(this.names[id],p.x,p.y-102,this.active.includes(id));}
+    for(const id of this.roles){const [u,v]=this.getLot(id),p=iso(u,v);if(!labeled.has(id))continue;this.label(this.names[id],p.x,p.y-112,this.active.includes(id));}
     c.setTransform(this.dpr,0,0,this.dpr,0,0);
 
   }
   tree(u,v,index){const p=iso(u,v),c=this.ctx;this.ellipse(p.x+3,p.y+4,14,6,'#7b91672a');c.fillStyle='#aa9b77';c.fillRect(p.x-2,p.y-22,4,25);this.ellipse(p.x,p.y-30,14,19,index%2?'#97b18b':'#a8be90');this.ellipse(p.x-5,p.y-34,8,12,index%2?'#a5bf96':'#b7caa2');}
-  building(id,u,v){
-    const {x,y}=iso(u,v),c=this.ctx,[roof,light]=palette[id]||palette.plan,active=this.active.includes(id),selected=this.selected===id;
-    this.ellipse(x+11,y+12,54,18,'#63735316');
-    if(active||selected){const t=this.reduced.matches?0:Math.sin(this.time/480)*.05;this.ellipse(x,y+2,57,29,active?`rgba(210,162,77,${.12+t})`:'#436c5820');}
-    this.poly([[x-44,y],[x,y+22],[x+44,y],[x,y-22]],'#eeeada');
-    this.poly([[x-37,y-2],[x,y+16],[x,y-34],[x-37,y-52]],'#fffdf1');
-    this.poly([[x,y+16],[x+37,y-2],[x+37,y-52],[x,y-34]],light);
-    this.poly([[x-43,y-54],[x,y-33],[x+43,y-54],[x,y-75]],roof);
-    this.poly([[x-43,y-54],[x,y-33],[x,y-29],[x-43,y-50]],'#fffdf133');
-    // Doors and windows follow the same projection as their wall.
-    this.poly([[x-15,y+9],[x-4,y+14],[x-4,y-9],[x-15,y-14]],'#9fbaad');
-    this.poly([[x-31,y-26],[x-21,y-21],[x-21,y-11],[x-31,y-16]],'#c1d8ce');
-    this.poly([[x+10,y-20],[x+29,y-29],[x+29,y-15],[x+10,y-6]],'#98b7a6');
-    this.line([[x+19,y-24],[x+19,y-10]],'#e8efe2',1.4);
-    c.fillStyle='#fffdf2';c.beginPath();c.roundRect(x-17,y-62,34,24,4);c.fill();c.font='bold 18px system-ui';c.fillStyle=roof;c.textAlign='center';c.textBaseline='middle';c.fillText(roleVisuals[id],x,y-50);
-    if(['code','lecture','export'].includes(id)){this.poly([[x-15,y-59],[x+2,y-51],[x+19,y-59],[x+2,y-67]],'#dbe8dd');this.line([[x-11,y-59],[x+2,y-53],[x+15,y-59]],'#91b2a3',1);}
-    if(id==='art'||id==='design'){c.fillStyle='#f1e7cf';c.fillRect(x+17,y-74,6,20);this.ellipse(x+20,y-76,7,3,roof);}
-    if(id==='plan'){this.line([[x,y-74],[x,y-100]],'#708f73',2);const flutter=this.reduced.matches?0:Math.sin(this.time/400)*2;this.poly([[x,y-100],[x+20,y-96+flutter],[x,y-88]],'#e7ba72');}
-    if(active&&this.people.find(p=>p.id===id)?.working){
-      const task=this.travel.routes.find(r=>r.person.id===id);const q=this.reduced.matches?1:task?Math.max(0,Math.min(1,(this.travel.progress-task.workStart)/Math.max(.001,task.workEnd-task.workStart))):0;
-      if(id==='lecture')this.line([[x-29,y-24+q*26],[x+1,y-9+q*26]],'#c69842',2);
-      else if(id==='red'||id==='code'||id==='design'){for(let j=0;j<3;j++)if(q>j/3)this.line([[x-29,y-23+j*6],[x-8,y-13+j*6]],'#7d9d87',1.5);}
-      else if(id==='tri'){for(let j=0;j<3;j++){const xx=x-28+lerp(j*11,j*3,q);this.poly([[xx,y+4],[xx+6,y+7],[xx+6,y+14],[xx,y+11]],'#f6eed5','#b39d70');}}
-      else {const phase=this.reduced.matches?1:Math.sin(this.time/180);this.ellipse(x+10,y+11,4+phase,2,'#84a581');}
+  flow(){
+    const c=this.ctx,seen=new Set();
+    for(const edge of [...this.edges].sort((a,b)=>Math.abs(a.stage-this.stepIndex)-Math.abs(b.stage-this.stepIndex))){
+      if(this.roles.length>5&&edge.stage!==this.stepIndex&&edge.stage!==this.stepIndex-1)continue;
+      const key=edge.from+':'+edge.to;if(seen.has(key))continue;seen.add(key);
+      const a=this.getLot(edge.from),b=this.getLot(edge.to),path=groundRoute({u:a[0]+1.45,v:a[1]+1.45},{u:b[0]+1.45,v:b[1]+1.45});
+      const current=edge.stage===this.stepIndex,done=edge.stage<this.stepIndex;
+      this.line(path.map(p=>{const q=iso(p.u,p.v);return[q.x,q.y];}),current?'#b68b4d80':done?'#5c8c7c75':'#7d9c8b40',current?2.5:1.6);
+      const tip=routePoint(path,.8),prior=routePoint(path,.76),t=iso(tip.u,tip.v),f=iso(prior.u,prior.v),angle=Math.atan2(t.y-f.y,t.x-f.x),size=Math.min(9,4/this.scale);
+      this.poly([[t.x,t.y],[t.x-Math.cos(angle-.6)*size,t.y-Math.sin(angle-.6)*size],[t.x-Math.cos(angle+.6)*size,t.y-Math.sin(angle+.6)*size]],current?'#ae8143':'#70958280');
+      if(this.travel&&!this.paused&&!this.reduced.matches&&((current&&this.travel.phase==='result')||(edge.stage===this.stepIndex-1&&this.travel.phase==='transfer'))){const moving=routePoint(path,(this.time/1800)%1),q=iso(moving.u,moving.v);this.ellipse(q.x,q.y,3/this.scale,2/this.scale,'#bc873c');}
     }
-    const color=active?'#d4a14f':this.done.has(id)?'#699c76':'#c4cbb6';this.ellipse(x+40,y-55,4,4,color);
-    if(active){const radius=this.reduced.matches?6:6+Math.sin(this.time/350)*1.3;c.strokeStyle='#d4a14f88';c.lineWidth=1;c.beginPath();c.arc(x+40,y-55,radius,0,Math.PI*2);c.stroke();}
+  }
+  building(id,u,v){
+    const {x,y}=iso(u,v),c=this.ctx,[color,light]=palette[id]||palette.plan,active=this.active.includes(id),selected=this.selected===id,working=this.people.find(p=>p.id===id)?.working;
+    this.ellipse(x+6,y+16,57,23,'#264e3514');
+    this.poly([[x-50,y],[x,y+25],[x+50,y],[x,y-25]],active?'#e7d8b7':selected?'#c9ddcd':'#d0decb');
+    this.poly([[x-50,y-4],[x,y+21],[x+50,y-4],[x,y-29]],'#fffdf2','#b9cebb');
+    if(active){c.save();c.setLineDash([5,4]);this.poly([[x-54,y-4],[x,y+24],[x+54,y-4],[x,y-32]],null,'#b17f35');c.restore();}
+    // Open workstations: the silhouette and equipment identify the job.
+    const table=()=>{
+      this.line([[x-30,y-8],[x-30,y+7]],'#8f9f88',4);this.line([[x+29,y-8],[x+29,y+7]],'#8f9f88',4);
+      this.poly([[x-39,y-18],[x,y+1],[x+39,y-18],[x,y-37]],light,color);
+      this.poly([[x-39,y-18],[x,y+1],[x,y+7],[x-39,y-12]],color);
+    };
+    const screen=(xx,yy,w=35,h=25)=>{c.fillStyle='#324f49';c.beginPath();c.roundRect(xx-w/2,yy-h,w,h,4);c.fill();c.fillStyle='#d5e6d9';c.fillRect(xx-w/2+3,yy-h+3,w-6,h-6);this.line([[xx,yy],[xx,yy+7]],'#6c8c7e',3);};
+    const progress=working?this.reduced.matches?1:(Math.sin(this.time/380)+1)/2:0;
+    if(id==='lecture'||id==='export'){
+      this.poly([[x-29,y-7],[x+5,y+10],[x+5,y-46],[x-29,y-63]],color);
+      this.poly([[x+5,y+10],[x+35,y-5],[x+35,y-61],[x+5,y-46]],light);
+      this.poly([[x-29,y-63],[x+5,y-46],[x+35,y-61],[x+1,y-78]],'#f7fbef',color);
+      if(id==='lecture'){
+        this.poly([[x-21,y-48],[x-2,y-39],[x-2,y-19],[x-21,y-28]],'#f5f0d7');
+        const sy=y-42+progress*13;this.line([[x-23,sy],[x,sy+11]],'#be914a',3);
+        this.line([[x+12,y-34],[x+27,y-42]],'#759f91',2);
+      }else{
+        this.poly([[x-21,y-14],[x+1,y-3],[x+1,y+3],[x-21,y-8]],'#2f4d45');
+        this.poly([[x-17,y-14-progress*5],[x+1,y-5-progress*5],[x+1,y+10],[x-17,y+1]],'#fff8dc','#b5b79e');
+      }
+    }else if(id==='data'||id==='ops'||id==='security'){
+      this.poly([[x-28,y-7],[x,y+7],[x,y-57],[x-28,y-71]],color);this.poly([[x,y+7],[x+28,y-7],[x+28,y-71],[x,y-57]],light);this.poly([[x-28,y-71],[x,y-57],[x+28,y-71],[x,y-85]],'#fafcf2');
+      if(id==='data'){for(let i=0;i<4;i++){this.line([[x+6,y-48+i*12],[x+21,y-55+i*12]],'#698b7b',4);this.ellipse(x+23,y-53+i*12,2,2,working&&i===Math.floor(progress*3)?'#d4a454':'#91bda3');}}
+      else if(id==='security'){this.poly([[x-18,y-53],[x-4,y-46],[x-4,y-25],[x-13,y-17],[x-23,y-33],[x-23,y-48]],'#f6e5ad');this.line([[x-20,y-37],[x-15,y-30],[x-8,y-38]],color,2);}
+      else{this.line([[x-20,y-30],[x-8,y-24],[x-8,y-48]],'#fff1ca',3);this.line([[x-15,y-42],[x-8,y-48],[x-2,y-36]],'#fff1ca',3);}
+    }else{
+      table();
+      if(['code','test','perf','eval'].includes(id)){
+        screen(x,y-33,43,29);
+        if(id==='code'){c.font='bold 14px monospace';c.textAlign='center';c.fillStyle='#36685c';c.fillText('{ }',x,y-41);}
+        else if(id==='perf'){this.line([[x-16,y-38],[x-9,y-45],[x-2,y-41],[x+4,y-54+progress*5],[x+16,y-49]],'#b88c3e',2);}
+        else{for(let i=0;i<3;i++){this.line([[x-14,y-54+i*7],[x-11,y-51+i*7],[x-7,y-56+i*7]],color,1.8);this.line([[x-3,y-53+i*7],[x+14,y-53+i*7]],'#7f9d8b',1.5);}}
+        this.poly([[x-15,y-19],[x+2,y-11],[x+20,y-20],[x+3,y-28]],'#a9bdaa');
+      }else if(id==='art'){
+        const lift=working?Math.sin(this.time/600)*2:0,yy=y-48+lift;
+        this.poly([[x-19,yy],[x,yy+10],[x+19,yy],[x,yy-11]],'#d6c6df',color);this.poly([[x-19,yy],[x,yy+10],[x,yy+31],[x-19,yy+20]],color);this.poly([[x,yy+10],[x+19,yy],[x+19,yy+20],[x,yy+31]],'#bba8c7');
+        this.line([[x-28,y-43],[x-28,y-70]],'#c5a262',3);this.ellipse(x-28,y-71,4,4,'#e1ba76');
+      }else if(id==='rech'){
+        for(let i=0;i<3;i++)this.poly([[x-28+i*8,y-23+i*3],[x-22+i*8,y-20+i*3],[x-22+i*8,y-52+i*3],[x-28+i*8,y-55+i*3]],[color,'#bd9b6d','#7d9c91'][i]);
+        c.strokeStyle='#55776b';c.lineWidth=3;c.beginPath();c.arc(x+14,y-36,10,0,Math.PI*2);c.stroke();this.line([[x+20,y-29],[x+29,y-19]],'#55776b',4);
+      }else if(id==='plan'||id==='arch'||id==='design'){
+        this.poly([[x-30,y-38],[x+26,y-11],[x+26,y-53],[x-30,y-80]],'#f8f6e8',color);
+        if(id==='design'){this.poly([[x-22,y-66],[x+17,y-47],[x+17,y-25],[x-22,y-44]],light,color);this.line([[x-17,y-57],[x+10,y-44]],color,2);}
+        else{for(let j=0;j<3;j++){const xx=x-19+j*15,yy=y-57+j*7;this.line([[xx,yy],[xx,yy+14]],color,2);c.fillStyle=j===1?'#d8ae68':color;c.fillRect(xx-4,yy-8,9,7);c.fillRect(xx-4,yy+13,9,7);}this.line([[x-19,y-46],[x+11,y-32]],color,2);}
+      }else if(id==='tri'){
+        for(let j=0;j<3;j++){const xx=x-24+j*18,yy=y-29+j*8;this.poly([[xx,yy],[xx+12,yy+6],[xx+12,yy+17],[xx,yy+11]],[color,'#c9a264','#8aa798'][j]);this.line([[xx+2,yy-3-progress*4],[xx+10,yy+1-progress*4]],'#fff9e8',3);}
+      }else{
+        this.poly([[x-25,y-27],[x+5,y-12],[x+25,y-23],[x-5,y-38]],'#fffae9','#bdc6ad');
+        for(let j=0;j<3;j++)this.line([[x-15,y-27+j*5],[x+2,y-19+j*5]],'#8ea58f',1.5);
+        if(id==='rel'){this.line([[x+6,y-37],[x+13,y-29],[x+27,y-43]],'#578477',4);}
+        else{this.line([[x+14,y-18],[x+28,y-44-progress*3]],'#af8350',4);this.ellipse(x+28,y-46,5,3,'#e2c482');}
+      }
+    }
+    // A compact numbered badge ties the miniature to the accessible role roster.
+    const badgeX=x+40,badgeY=y-44,number=this.roles.indexOf(id)+1;
+    this.ellipse(badgeX,badgeY,10,10,active?'#ead09f':light);c.font='bold 11px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#203d36';c.fillText(String(number),badgeX,badgeY);c.textBaseline='alphabetic';
+    if(working){for(let j=0;j<3;j++)this.ellipse(x-7+j*7,y+14,2,2,(Math.floor(this.time/230)%3===j||this.reduced.matches)?'#bb893b':'#d2d7c3');}
   }
   person(person){
     const p=iso(person.u,person.v),c=this.ctx,walking=person.walking&&!this.reduced.matches&&!this.paused;
-    c.save();c.translate(p.x,p.y);const size=person.portrait?1.2:Math.max(1,.95/this.scale);c.scale(size*(person.facing||1),size);
+    c.save();c.translate(p.x,p.y);const size=person.portrait?1.2:Math.max(1,.78/this.scale);c.scale(size*(person.facing||1),size);
     const phase=this.time/95+person.phase,bob=walking?Math.abs(Math.sin(phase))*.8:0,x=0,y=-bob,[coat]=palette[person.id]||palette.plan;
     this.ellipse(x+2,2,7,3,'#3c584e28');
     if(person.id==='lecture'||person.id==='export'){
@@ -526,7 +620,7 @@ class World {
     c.restore();
   }
   portrait(canvas,id){canvas.width=88;canvas.height=88;const context=canvas.getContext('2d');if(!context)return;context.setTransform(2,0,0,2,44,68);const original=this.ctx;this.ctx=context;this.person({id,u:0,v:0,phase:0,walking:false,package:false,portrait:true});this.ctx=original;}
-  label(text,x,y,active){const c=this.ctx,s=this.scale;c.font=`500 ${Math.max(12,12/s)}px system-ui`;const tw=c.measureText(text).width;const height=23/s;c.fillStyle=active?'#294c40':'#fffff4ed';c.beginPath();c.roundRect(x-tw/2-6/s,y-height/2,tw+12/s,height,4/s);c.fill();c.fillStyle=active?'#fff9e9':'#596b58';c.textAlign='center';c.textBaseline='middle';c.fillText(text,x,y+.5);}
+  label(text,x,y,active){const c=this.ctx,s=this.scale,ox=this.width/2+this.pan.x+this.camera.x,oy=this.height*.55+this.pan.y+this.camera.y;c.font=`500 ${Math.max(12,12/s)}px system-ui`;const tw=c.measureText(text).width,sx=ox+x*s,sy=oy+y*s;if(sx<0||sx>this.width||sy< -35||sy>this.height+35)return;x=(Math.max(tw*s/2+9,Math.min(this.width-tw*s/2-9,sx))-ox)/s;y=(Math.max(17,Math.min(this.height-17,sy))-oy)/s;const height=23/s;c.fillStyle=active?'#294c40':'#fffff4ed';c.beginPath();c.roundRect(x-tw/2-6/s,y-height/2,tw+12/s,height,4/s);c.fill();c.fillStyle=active?'#fff9e9':'#596b58';c.textAlign='center';c.textBaseline='middle';c.fillText(text,x,y+.5);}
 }
 
 
@@ -545,7 +639,7 @@ function readState(){
     state.speed=[.75,1,1.5,2].includes(raw.speed)?raw.speed:1;
     state.completed=Array.isArray(raw.completed)?[...new Set(raw.completed.filter(id=>guides.some(g=>g.id===id)))]:[];
     const previousEclipse=['plan','rech','design','art','test','code','rel'];
-    state.met=Array.isArray(raw.met)?[...new Set(raw.met.filter(id=>agents[id]))]:[...new Set(state.completed.flatMap(id=>id==='eclipse'?previousEclipse:guides.find(g=>g.id===id).steps.flatMap(s=>s.actors)))];
+    state.met=Array.isArray(raw.met)?[...new Set(raw.met.filter(id=>agents[id]))]:[...new Set(state.completed.flatMap(id=>id==='eclipse'?previousEclipse:id==='reponse'&&!(raw.runs?.reponse?.revision>=2)?['tri','red','rel']:guides.find(g=>g.id===id).steps.flatMap(s=>s.actors)))];
     for(const g of guides){const r=raw.runs?.[g.id];if(!r)continue;const updated=(r.revision||1)!==(g.revision||1);state.runs[g.id]={step:r.finished?g.steps.length:updated?0:Number.isInteger(r.step)?Math.max(0,Math.min(g.steps.length,r.step)):0,fix:updated?0:Number.isInteger(r.fix)?Math.max(0,Math.min(3,r.fix)):0,input:['scan','text'].includes(r.input)?r.input:'mixed',finished:!!r.finished,revision:g.revision||1};}
   }catch{storageAvailable=false;}
 }
@@ -573,12 +667,13 @@ function firstSentence(value){try{return [...new Intl.Segmenter(pack.locale,{gra
 function nameList(ids){const names=ids.map(id=>pack.agents[id].name);try{return new Intl.ListFormat(pack.locale,{style:'short',type:'conjunction'}).format(names);}catch{return names.join(', ');}}
 const world=new World($('world'),Object.fromEntries(Object.entries(pack.agents).map(([id,a])=>[id,a.name])),id=>{state.selected=id;render();save();});
 const fullscreen=new SceneFullscreen($('animation-scene'),$('fullscreen-toggle'),()=>ui);
+world.onFollow=value=>{$('follow-toggle').setAttribute('aria-pressed',String(value));text('follow-toggle',value?ui.overview:ui.followAction);};
 world.speed=state.speed;
 level=baseGuide().level;
 function pause(){playing=false;world.pauseTravel();}
 function cancel(){generation++;busy=false;pause();world.stopTravel();sceneProgress=0;}
 function choose(id){if(id===state.guide)return;cancel();state.guide=id;level=baseGuide().level;state.selected=roles()[0];world.center();render(true);save();}
-function nextActors(){const g=guide(),r=run();if(r.finished)return[];if(r.step<g.steps.length)return g.steps[r.step].actors;if(r.fix===1)return[roles().includes('code')?'code':roles().includes('red')?'red':'lecture'];if(r.fix===2)return[roles().includes('test')?'test':'rel'];return[];}
+function nextActors(){const g=guide(),r=run();if(r.finished)return[];if(r.step<g.steps.length)return g.steps[r.step].actors;if(r.fix===1)return[['code','red','export','lecture','tri'].find(id=>roles().includes(id))];if(r.fix===2)return[roles().includes('test')?'test':'rel'];return[];}
 function fixing(){const r=run();return r.step===guide().steps.length&&(r.fix===1||r.fix===2);}
 function needsHuman(){const r=run(),g=guide();return !fixing()&&(r.step===g.steps.length||g.steps[r.step]?.human);}
 function renderStatic(){
@@ -595,6 +690,7 @@ function renderStatic(){
   world.names=Object.fromEntries(Object.entries(pack.agents).map(([id,a])=>[id,a.name]));
   text('details-toggle',document.querySelector('main').dataset.details==='true'?ui.hideDetails:ui.showDetails);
   fullscreen.sync();
+  world.onFollow(world.follow);
   cache={};
 }
 function setLanguage(nextPack){pack=nextPack;ui=pack.ui;if(!pack.automatic){state.language=pack.locale;try{const url=new URL(location.href);url.searchParams.set('lang',pack.locale);history.replaceState(null,'',url);}catch{}}renderStatic();render();save();}
@@ -613,6 +709,18 @@ function renderStory(){
   world.actionTitle=fixing()?(r.fix===1?ui.applyFix:ui.verifyAgain):g.steps[index].name;
   text('story-actors',actors.length?ui.who+' '+nameList(actors)+(actors.length>1?' · '+ui.sameTime:''):'');
   text('map-caption',busy?(world.travel?.pausedAt?ui.paused:ui.phaseLabels[scenePhase]+' · '+(fixing()?(r.fix===1?ui.applyFix:ui.verifyAgain):g.steps[Math.min(r.step,n-1)].name)):r.finished?ui.teamDone:waiting?ui.humanGate:ui.ready);
+  text('activity-title',r.finished?ui.teamDone:gate&&!fixing()?g.result:fixing()?(r.fix===1?ui.applyFix:ui.verifyAgain):g.steps[index].name);
+  text('activity-label',busy?ui.nowLabel:r.finished||gate?ui.outputReady:ui.nextUp);
+  const jobsKey=pack.locale+':'+g.id+':'+r.step+':'+r.fix+':'+r.finished;
+  if(cache.jobs!==jobsKey){
+    $('activity-jobs').replaceChildren(...(r.finished||gate&&!fixing()?[]:actors.map((id,i)=>{
+      const li=document.createElement('li'),symbol=document.createElement('span'),content=document.createElement('span'),name=document.createElement('strong'),task=document.createElement('span');
+      symbol.className='job-symbol';symbol.textContent=roleVisuals[id];symbol.style.setProperty('--role-color',roleColors[id]);
+      name.textContent=pack.agents[id].name;task.textContent=fixing()?(r.fix===1?ui.applyFix:ui.verifyAgain):g.steps[index].tasks[i];content.append(name,task);li.append(symbol,content);return li;
+    })));cache.jobs=jobsKey;
+  }
+  $('motion-note').hidden=!world.reduced.matches;
+  $('activity-jobs').dataset.human=String(!!g.steps[index].human);
 }
 function paintProgress(){
   const g=guide(),r=run(),n=g.steps.length,p=(r.step+(busy&&r.step<n?sceneProgress:0))/n;
@@ -633,10 +741,11 @@ function render(reset=false){
   document.querySelectorAll('[data-level]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.level)===level)));
   const catalogKey=pack.locale+':'+level+':'+g.id+':'+state.completed.join();
   if(cache.catalog!==catalogKey){
-    $('guide-list').replaceChildren(...pack.guides.filter(x=>x.level===level).map((x,i)=>{const b=button('',()=>choose(x.id),'guide-button'+(x.id===g.id?' selected':''));b.setAttribute('aria-pressed',String(x.id===g.id));const num=document.createElement('span');num.className='guide-number';num.textContent=String(i+1).padStart(2,'0');const content=document.createElement('span'),title=document.createElement('strong'),sub=document.createElement('small');title.textContent=x.title;sub.textContent=t('guideInfo',{steps:x.steps.length,roles:roles(x).length})+(state.completed.includes(x.id)?' · '+ui.completed:'');content.append(title,sub);b.append(num,content);return b;}));
+    $('guide-list').replaceChildren(...pack.guides.filter(x=>x.level===level).map((x,i)=>{const b=button('',()=>choose(x.id),'guide-button'+(x.id===g.id?' selected':''));b.setAttribute('aria-pressed',String(x.id===g.id));const num=document.createElement('span');num.className='guide-number';num.textContent=String(i+1).padStart(2,'0');const content=document.createElement('span'),title=document.createElement('strong'),sub=document.createElement('small'),lesson=document.createElement('span');title.textContent=x.title;lesson.className='guide-lesson';lesson.textContent=x.lesson;sub.textContent=t('guideInfo',{steps:x.steps.length,roles:roles(x).length})+(state.completed.includes(x.id)?' · '+ui.completed:'');content.append(title,lesson,sub);b.append(num,content);return b;}));
     $('guide-picker').replaceChildren(...pack.guides.filter(x=>x.level===level).map(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=x.title;o.selected=x.id===g.id;return o;}));cache.catalog=catalogKey;
   }
   text('level-label',ui.levelLabels[level]);text('guide-title',g.title);text('guide-size',t('rolesSteps',{roles:crew.length,steps:n}));
+  text('guide-lesson',g.lesson);text('guide-focus',g.focus);text('guide-deliverable',g.deliverable);text('guide-pattern',g.patternLabel);text('transcript-pattern',g.patternLabel);
   text('level-description',ui.subtitles[level]);text('prerequisites',ui.beforeRequirements+(g.requires||ui.defaults[level]));
   text('peak-workers',Math.max(...g.steps.map(s=>s.actors.length)));text('planned-work',duration(g.steps.reduce((sum,s)=>sum+s.effort,0)));
   text('parallel-key',active.length>1?t('parallel',{n:active.length}):'');
@@ -653,16 +762,19 @@ function render(reset=false){
   text('resources',(done.length?done.at(-1).resource:ui.subtitles[level])+' '+(done.some(s=>s.actors.length>1)?ui.parallelNote+' ':'')+ui.simulatedNote);
   $('branch').hidden=g.id!=='calque';$('pdf-type').value=r.input;$('pdf-type').disabled=busy||r.step>0;
   const roleKey=pack.locale+':'+g.id;
-  if(cache.roles!==roleKey){$('role-list').replaceChildren(...crew.map(id=>{const b=button(pack.agents[id].name,()=>{state.selected=id;render();save();});b.dataset.role=id;b.dataset.symbol=roleVisuals[id];b.dataset.type=roleTypes[id];b.setAttribute('aria-label',pack.agents[id].name+' · '+ui.typeNames[roleTypes[id]]);return b;}));cache.roles=roleKey;}
-  $('role-list').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.role===state.selected));b.dataset.relevant=String(crew.length<=5||active.includes(b.dataset.role)||b.dataset.role===state.selected);});
+  if(cache.roles!==roleKey){$('role-list').replaceChildren(...crew.map((id,i)=>{const b=button('',()=>{state.selected=id;render();save();});b.dataset.role=id;b.dataset.symbol=roleVisuals[id];b.dataset.type=roleTypes[id];b.style.setProperty('--role-color',roleColors[id]);b.setAttribute('aria-label',pack.agents[id].name+' · '+ui.typeNames[roleTypes[id]]);const number=document.createElement('span'),name=document.createElement('span');number.className='role-number';number.textContent=i+1;name.textContent=pack.agents[id].name;b.append(number,name);if(roleTypes[id]==='tool'){const kind=document.createElement('small');kind.textContent=ui.toolLegend;b.append(kind);}return b;}));cache.roles=roleKey;}
+  $('role-list').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.role===state.selected));b.dataset.relevant=String(crew.length<=5||active.includes(b.dataset.role)||b.dataset.role===state.selected);b.dataset.active=String(busy&&active.includes(b.dataset.role));});
   text('role-detail',pack.agents[state.selected].name+' · '+ui.typeNames[roleTypes[state.selected]]+' — '+pack.agents[state.selected].detail);
   const boardKey=pack.locale+':'+g.id;
-  if(cache.board!==boardKey){$('storyboard').replaceChildren(...g.steps.map((step,i)=>{const li=document.createElement('li'),title=document.createElement('strong'),description=document.createElement('p');li.dataset.step=i;title.textContent=(i+1)+'. '+step.name;description.textContent=firstSentence(step.output);li.append(title,description);return li;}));cache.board=boardKey;}
+  if(cache.board!==boardKey){$('storyboard').replaceChildren(...g.steps.map((step,i)=>{const li=document.createElement('li'),title=document.createElement('strong'),description=document.createElement('p'),meta=document.createElement('span');li.dataset.step=i;title.textContent=(i+1)+'. '+step.name;description.textContent=firstSentence(step.output);meta.className='step-meta';meta.textContent=step.human?ui.humanLegend:step.actors.length>1?t('parallel',{n:step.actors.length}):pack.agents[step.actors[0]].name;li.append(title,meta,description);return li;}));cache.board=boardKey;}
   $('storyboard').querySelectorAll('li').forEach((li,i)=>{li.classList.toggle('is-current',!r.finished&&i===Math.min(r.step,n-1));if(!r.finished&&i===Math.min(r.step,n-1))li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');li.classList.toggle('is-done',i<r.step);});
   const pathKey=pack.locale+':'+g.id+':'+r.step;
   if(cache.path!==pathKey){$('process-path').replaceChildren(...g.steps.map((s,i)=>{const el=document.createElement('span');el.className='path-step'+(i<r.step?' done':i===r.step?' current':'');el.textContent=(i<r.step?'✓ ':String(i+1)+'. ')+s.name;return el;}));cache.path=pathKey;}
   text('source-note',g.source?ui.sourceReal:ui.sourceFiction);$('source-link').hidden=!g.source;if(g.source)$('source-link').href='https://github.com/mativ117/'+g.source+'/blob/main/README.md';
   world.setView(crew,state.selected,active,done.flatMap(s=>s.actors),reset);
+  world.setFlow(g.steps,r.step);
+  if(reset&&r.step>0&&active.length){world.inbox=new Set(active);const [u,v]=world.getLot(active.at(-1));world.handoff={u:u+.9,v:v+.8};}
+  if(reset&&crew.length>5&&world.width<700)world.setFollow(true);
   renderStory();paintProgress();renderCollection();renderInventory();
 }
 function renderCollection(){
@@ -696,6 +808,7 @@ $('guide-picker').addEventListener('change',e=>choose(e.target.value));
 $('pdf-type').addEventListener('change',e=>{if(!busy&&run().step===0){run().input=e.target.value;render();save();}});
 $('details-toggle').addEventListener('click',()=>{const main=document.querySelector('main'),open=main.dataset.details!=='true';main.dataset.details=String(open);$('details-toggle').setAttribute('aria-expanded',String(open));text('details-toggle',open?ui.hideDetails:ui.showDetails);});
 $('zoom-in').addEventListener('click',()=>world.changeZoom(.15));$('zoom-out').addEventListener('click',()=>world.changeZoom(-.15));$('zoom-reset').addEventListener('click',()=>world.center());
+$('follow-toggle').addEventListener('click',()=>{world.pan={x:0,y:0};if(world.follow)world.center();else world.setFollow(true);});
 $('collection-toggle').addEventListener('click',()=>{pause();render();save();$('collection-dialog').showModal();});$('close-collection').addEventListener('click',()=>$('collection-dialog').close());
 for(const b of document.querySelectorAll('[data-language]'))b.addEventListener('click',()=>setLanguage(primaryPack(b.dataset.language)));
 function cancelTranslation(){translationTicket++;translationController?.abort();translationController=null;$('generate-language').disabled=false;text('translation-status',ui.translationCancelled);}
@@ -720,8 +833,9 @@ renderStatic();render(true);save();
 function renderInventory(){
   const g=guide(),r=run(),index=Math.min(r.step,g.steps.length-1),ids=nextActors();
   const profile=resourceProfile(g,index,{input:r.input,actors:ids.length?ids:g.steps[index].actors});
-  if(fixing()){profile.tools=r.fix===1?(roles().includes('code')?['code']:g.id==='calque'?['comparison','word']:['model']):(roles().includes('test')?['test']:g.id==='calque'?['validation']:['model']);profile.workSeconds=(r.fix===1?32:16)*[1,2,5,12][level];profile.quantities=null;profile.human=false;profile.modelRequests=profile.tools.includes('model')?1:g.id==='calque'?0:null;}
+  if(fixing()){profile.tools=r.fix===1?(roles().includes('code')?['code']:g.id==='calque'?['comparison','word']:g.id==='reponse'?['checklist']:['model']):(roles().includes('test')?['test']:g.id==='calque'?['validation']:['model']);profile.workSeconds=(r.fix===1?32:16)*[1,2,5,12][level];profile.quantities=null;profile.human=false;profile.modelRequests=profile.tools.includes('model')?1:['calque','reponse'].includes(g.id)?0:null;}
   const parts=[profile.agents===1?ui.agentOne:t('agentCount',{n:profile.agents}),profile.tools.length===1?ui.toolOne:t('toolCount',{n:profile.tools.length})];if(profile.toolRoles)parts.push(profile.toolRoles===1?ui.toolRoleOne:t('toolRoleCount',{n:profile.toolRoles}));
+  if(profile.quantities)parts.push(ui.pageQuantity+': '+profile.quantities.pages,'OCR: '+profile.quantities.ocrPages);
   text('resource-summary',parts.join(' · '));
   $('resource-roles').replaceChildren(...(ids.length?ids:g.steps[index].actors).map(id=>{const el=document.createElement('p');el.dataset.type=roleTypes[id];el.textContent=roleVisuals[id]+' '+pack.agents[id].name+' · '+ui.typeNames[roleTypes[id]];return el;}));
   $('resource-tools').replaceChildren(...profile.tools.map(id=>{const el=document.createElement('span');el.className='tool-tag';el.textContent=ui.toolNames[id];return el;}));
