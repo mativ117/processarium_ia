@@ -1,10 +1,10 @@
 # Processarium
 
-**A small world for understanding work.**
+**A small world for understanding AI workflows.**
 
 [Open in English](https://mativ117.github.io/processarium_ia/?lang=en) · [Français](README.md)
 
-Follow a file through a miniature workshop. Each role collects it, works on it and passes the result on. Continuous playback connects scenes without a fixed pause or a position reset. Use Play/Pause, step through manually or choose a speed from 0.75× to 2×. Automatic playback runs the entire demonstration, including represented human decisions, without stopping for each approval. It stops at the end; adding the guide to the collection remains an explicit action. Manual stepping is still available. Reduced-motion settings remove the walking animation.
+Explore AI workflows by following a file through a miniature workshop, from simple handoffs to coordinating agents, tools and human decisions. Each role collects it, works on it and passes the result on. Continuous playback connects scenes without a fixed pause or a position reset. Use Play/Pause, step through manually or choose a speed from 0.75× to 2×. Automatic playback runs the entire demonstration, including represented human decisions, without stopping for each approval. It stops at the end; adding the guide to the collection remains an explicit action. Manual stepping is still available. Reduced-motion settings remove the walking animation.
 
 Each guide teaches a distinct mechanism: handoffs, agents versus tools, parallel work and synthesis, evidence-based choices, processing branches, implementation and tests, coordinated production, and quality/access governance. Each announces its lesson and deliverable, with a specific assignment for every role in French and English.
 
